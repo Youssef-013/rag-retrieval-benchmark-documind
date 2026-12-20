@@ -375,6 +375,14 @@ questions, retaining one retriever/index/E5 instance and saving each successful
 answer immediately. Only the question and retrieved context reach Groq; reference
 answers and relevance annotations remain for human review.
 
+Prompt v2 requires an exact available `[S1]`–`[S3]` citation after every factual
+claim, forbids alternative citation formats, and gives a clearly fictional format
+example. Syntactic validation remains unchanged; semantic support still needs human
+review. The citation fix permits narrowly verified reuse of the pinned v1 caches:
+Q01/Q02 keep their original prompts/hashes and are not regenerated. A new batch
+identity preserves old journals and records the reused prompt version. See the
+[citation and cache rules](docs/GENERATION_GUIDE.md).
+
 Choose `--dry-run` (local contexts, no Groq) or `--live` (explicit API permission).
 `--limit N` selects the first N questions including cached ones; `--resume`
 reuses verified successes and retries failed/unattempted questions. Execution
@@ -394,8 +402,9 @@ reviewers must record the exact response path/hash, their name, date and comment
 No automatic semantic grading or generated-answer evaluation has been performed.
 
 The existing manual test response is preserved; its different question is not
-silently matched to a reference question. **No real API call or model loading is
-performed for this batch implementation.** All **38 generation tests passed**
+silently matched to a reference question. **No real API call was made for the
+citation fix.** A local dry-run reused Q01/Q02 and prepared Q03 with E5 offline.
+All **45 generation tests passed**
 with synthetic retrieval/Groq and network access blocked. The notebook only reads saved results and review
 files, has no automatic retrieval/API cell and remains unexecuted.
 

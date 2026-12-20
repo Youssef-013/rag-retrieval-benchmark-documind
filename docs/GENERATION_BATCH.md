@@ -33,6 +33,21 @@ par `--limit 1` pour un essai manuel. `--resume` est accepté pour un nouveau lo
 et obligatoire pour un journal existant. `--config` sélectionne la configuration
 de génération. Aucune commande live n'est exécutée par les tests ou le notebook.
 
+### Reprise après la correction des citations
+
+Le prompt est désormais en version 2. La modification de `generation.py` crée
+une nouvelle identité de batch et de nouveaux journaux, sans supprimer ni
+réécrire les anciens. La reprise reste la même commande avec `--resume`.
+Q01 et Q02 sont relues dans leurs caches v1 après validation stricte des
+empreintes, des autres paramètres/artefacts et des citations. Leurs messages et
+identités originales sont conservés ; le nouveau journal indique
+`reused_previous_prompt=true` et `response_prompt_version=1`.
+Q03 et les questions sans réponse valide utiliseront le prompt v2 uniquement
+lorsque l'utilisateur autorisera une exécution live. Le dry-run prépare les
+passages et le prompt sans réessayer Groq. Le notebook peut lire les réponses
+historiques référencées par le nouveau journal avec la même compatibilité limitée.
+Voir [les règles exactes](GENERATION_GUIDE.md#consignes-de-citation--prompt-version-2).
+
 ## Sauvegarde et reprise
 
 Chaque réponse valide est enregistrée immédiatement par `Generator` dans
@@ -109,9 +124,16 @@ agrégat ou pondération implicite. L'évaluation humaine reste à effectuer.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_generation*.py' -v
 ```
 
-Les 38 tests de génération ont réussi (24 existants, 14 batch), avec réseau
+Les 45 tests de génération ont réussi (30 génération, 15 batch), avec réseau
 bloqué, retrieval et client simulés ; aucun modèle réel chargé.
 Le notebook est non exécuté et en lecture seule des résultats sauvegardés.
 Une réponse d'essai manuel déjà présente est préservée ; sa question différente
 ne l'associe pas automatiquement à une question de référence. La livraison batch
 ne lance aucun appel réel et n'ajoute aucune réponse mesurée.
+
+Vérification locale de la correction : `--dry-run --limit 3 --resume` a réussi.
+Q01 et Q02 ont été réutilisées sous leur prompt v1 ; Q03 est une prévisualisation
+du prompt v2, avec réponse et usage à `null`. E5 a été chargé localement pour
+cette dernière question. `api_called_now=false` pour les trois questions ; les
+29 fichiers contrôlés avant correction (sauvegardes, journaux et annotations)
+sont restés identiques. Le batch live n'a pas été exécuté.

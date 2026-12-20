@@ -56,6 +56,34 @@ Deux passages du même article restent deux sources identifiables. Le champ
 `cited_source_ids` indique les labels réellement mentionnés dans la réponse ;
 `sources` conserve tous les passages fournis afin de permettre leur inspection.
 
+### Consignes de citation — prompt version 2
+
+Chaque affirmation factuelle doit être suivie immédiatement d'une citation au
+format exact `[S1]`, `[S2]` ou `[S3]`, uniquement parmi les identifiants effectivement
+fournis. Plusieurs sources s'écrivent `[S1] [S2]`, sans fusionner les labels.
+Les formats `[1]`, `(Source 1)`, `[Source 1]`, `(S1)` et `[S1, S2]` sont interdits
+par le prompt. La liste disponible est construite à partir des passages réels.
+
+Le prompt contient cet exemple de forme, explicitement fictif et exclu des sources :
+si `[S1]` indique « Le dispositif utilise deux capteurs. », une réponse correctement
+citée est « Le dispositif utilise deux capteurs. [S1] ». Ce fait d'illustration ne
+doit jamais être repris comme connaissance pour répondre à une question du corpus.
+
+`citation_ids()` reste inchangée : elle extrait les labels avec `\[S(\d+)\]`,
+exige au moins un label et vérifie que tous les labels reconnus sont disponibles.
+Elle déduplique les citations dans l'ordre des sources. La réponse exacte
+`INSUFFICIENT` est la seule exception sans label. `complete()` vérifie d'abord
+une sortie non vide et terminée (`stop`), retire les espaces aux extrémités,
+protège les secrets puis applique ce contrôle, avant toute sauvegarde de succès.
+Un échec de citation ne relance pas automatiquement Groq.
+
+Ce contrôle est syntaxique : il ne prouve pas que chaque affirmation est citée
+ou soutenue. Un format alternatif utilisé seul échoue ; une notation libre
+ajoutée à un label valide n'est pas nécessairement détectée par cette expression
+régulière. La relecture humaine reste nécessaire. Aucun texte de la réponse
+rejetée de Q03 n'est conservé dans le journal : `error_code="citations"` ne permet
+pas de distinguer absence de label et label inconnu, ni d'affirmer son format exact.
+
 Une réponse informative sans citation reconnue, ou citant un label indisponible,
 est refusée et n’est pas sauvegardée comme réponse valide. Une sortie vide,
 tronquée (`finish_reason` différent de `stop`) ou mal formée est également refusée.
@@ -138,6 +166,22 @@ La reprise vérifie la signature, l’empreinte du contenu et les labels cités.
 Une prévisualisation n’est jamais prise pour une réponse générée. Un changement
 de question, modèle/paramètres ou artefacts produit une autre identité ; un cache
 corrompu bloque plutôt que de déclencher automatiquement un appel payant.
+
+**Exception de compatibilité pour la correction des citations :** le prompt
+passe de version 1 à 2 et l'empreinte de `generation.py` change. Les nouvelles
+réponses et les nouveaux journaux portent l'identité actuelle. Une ancienne réponse
+peut être réutilisée seulement si toutes les autres composantes de son identité
+sont exactement identiques (question, paramètres, SDK, corpus, chunks, embeddings,
+index et code retrieval/embeddings), avec `prompt_version=1` et cette unique
+empreinte historique de `generation.py` :
+`c50d977eee26fccbca6eceaa602757174169efb21c47bcc8c7c0780426ff5a68`.
+Le nom du cache, son empreinte de contenu et ses citations sont revérifiés.
+Les fichiers ne sont ni recopiés, ni réétiquetés : messages, identité, date,
+latences et tokens demeurent ceux de l'ancien appel. Q01 et Q02 ne sont pas
+présentées comme produites avec le nouveau prompt et ne prouvent pas son efficacité.
+Un cache historique corrompu bloque au lieu de déclencher une dépense.
+Cette exception ne permet pas de réutiliser une autre version de code historique
+ou un autre jeu d'artefacts ; il n'existe pas d'option pour ignorer les empreintes.
 L’empreinte détecte des altérations accidentelles ; elle n’est pas une signature
 d’authentification contre un tiers capable de réécrire le fichier et son hash.
 La réutilisation vise des exécutions séquentielles ; deux processus concurrents
