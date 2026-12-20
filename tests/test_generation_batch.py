@@ -88,6 +88,22 @@ class BatchTests(unittest.TestCase):
             batch.load_questions(altered)
         self.assertEqual((ROOT / "data/annotations/questions.json").read_bytes(), before)
 
+    def test_v4_batch_does_not_resume_or_overwrite_v3_journal(self):
+        legacy_settings = {**self.settings, "prompt_version": 3}
+        legacy_identity = batch.batch_identity(legacy_settings, self.questions, self.questions_sha)
+        old_directory = batch.batch_directory(legacy_settings, legacy_identity)
+        old_path = old_directory / "live.json"
+        batch.save_journal(old_path, {"identity": legacy_identity, "mode": "live",
+                                     "status": "completed", "questions": {}})
+        preserved = old_path.read_bytes()
+        result = self.run_batch(limit=1, resume=True)
+        self.assertNotEqual(Path(result["journal"]).parent, old_directory)
+        self.assertEqual(old_path.read_bytes(), preserved)
+        journal = json.loads(Path(result["journal"]).read_text(encoding="utf-8"))
+        self.assertEqual(journal["questions"]["Q01"]["response_prompt_version"], 4)
+        self.assertFalse(journal["questions"]["Q01"]["reused"])
+        self.factory.assert_not_called()
+
     def test_dry_run_twenty_questions_one_model_no_gemini_no_answers(self):
         result = self.run_batch(limit=20)
         self.assertEqual(result["status"], "prepared")

@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
+from hashlib import sha256
 import ast
 import io
 import json
@@ -15,7 +16,7 @@ from unittest.mock import Mock, patch
 from src.generation import (
     ROOT, INSUFFICIENT, GenerationError, Generator, build_messages, canonical,
     citation_ids, compute_identity, load_record, load_settings, main,
-    open_retriever, prepare_sources, save_record, make_client,
+    open_retriever, prepare_sources, save_record, make_client, validate_settings,
 )
 
 
@@ -98,6 +99,52 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(payload["question"], "Question française ?")
         self.assertEqual([r["text"] for r in payload["passages_sources"]], [r["text"] for r in self.passages])
         self.assertEqual([r["citation_id"] for r in payload["passages_sources"]], ["S1", "S2", "S3"])
+
+    def test_v4_prompt_combines_evidence_without_external_knowledge(self):
+        record = self.generator.run("Comparer les principes A et B ?")["record"]
+        system = record["messages"][0]["content"]
+        for instruction in ("chaque composante de la question séparément",
+                            "combiner les informations provenant de plusieurs sources",
+                            "un seul passage n'a pas besoin de contenir toute la réponse",
+                            "Si toutes les informations indispensables sont présentes",
+                            "avec les citations correspondantes",
+                            "une explication, un exemple ou une limitation",
+                            "une information indispensable est réellement absente",
+                            "Ne complète jamais une information manquante avec des connaissances externes"):
+            self.assertIn(instruction, system)
+        self.assertEqual(record["identity"]["settings"]["prompt_version"], 4)
+        self.factory.assert_not_called()
+
+    def test_only_integer_prompt_version_four_can_generate(self):
+        self.assertEqual(validate_settings(self.settings)["prompt_version"], 4)
+        for value in (3, 5, 4.0, True, "4", None):
+            with self.subTest(value=value), self.assertRaises(GenerationError) as caught:
+                validate_settings({**self.settings, "prompt_version": value})
+            self.assertEqual(caught.exception.code, "configuration")
+
+    def test_v3_response_is_preserved_readable_and_never_reused_as_v4(self):
+        question = "Question identique entre versions ?"
+        legacy = deepcopy(self.generator.run(question)["record"])
+        legacy["identity"]["settings"]["prompt_version"] = 3
+        legacy["messages"][0]["content"] = "Prompt v3 synthétique réservé au test."
+        legacy.update(mode="live", api_called=True, status="generated",
+                      answer="Ancienne réponse synthétique. [S1]", cited_source_ids=["S1"],
+                      model_returned=self.settings["model"])
+        legacy.pop("record_sha256")
+        legacy["record_sha256"] = sha256(canonical(legacy)).hexdigest()
+        old_path = self.directory / "responses" / (sha256(canonical(legacy["identity"])).hexdigest() + ".response.json")
+        save_record(old_path, legacy)
+        preserved = old_path.read_bytes()
+        current = Generator(self.settings, client_factory=self.factory).run(question)
+        self.assertFalse(current["reused"])
+        self.assertEqual(current["record"]["status"], "preview")
+        self.assertNotEqual(sha256(canonical(current["record"]["identity"])).hexdigest(), old_path.name.split(".")[0])
+        with self.assertRaises(GenerationError) as caught:
+            load_record(old_path, current["record"]["identity"])
+        self.assertEqual(caught.exception.code, "cache")
+        self.assertEqual(load_record(old_path, legacy["identity"]), legacy)
+        self.assertEqual(old_path.read_bytes(), preserved)
+        self.factory.assert_not_called()
 
     def test_live_uses_requested_model_parameters_and_safe_saved_fields(self):
         result = self.generator.run("Question de test ?", live=True)
@@ -423,6 +470,8 @@ class GenerationTests(unittest.TestCase):
             artifact.parent.mkdir(parents=True, exist_ok=True)
             artifact.write_bytes(b"Synthetic test bytes, not actual vectors or indexes")
         before = compute_identity(settings, "Question ?")
+        legacy_identity = compute_identity({**settings, "prompt_version": 3}, "Question ?")
+        self.assertNotEqual(sha256(canonical(before)).hexdigest(), sha256(canonical(legacy_identity)).hexdigest())
         artifacts[-1].write_bytes(b"Changed synthetic test bytes")
         after = compute_identity(settings, "Question ?")
         self.assertNotEqual(before["artifact_sha256"], after["artifact_sha256"])

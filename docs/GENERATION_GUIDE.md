@@ -38,6 +38,16 @@ automatiques sont désactivés et la liste d'outils est vide.
 
 ## Citations et sorties refusées
 
+Le prompt actif est la **version 4**. Il demande d'examiner séparément chaque
+composante de la question, puis de combiner les informations de plusieurs passages
+pour construire une synthèse citée lorsque tous les éléments indispensables sont
+présents. Une information peut être portée par une explication, un exemple ou une
+limitation ; aucun passage ne doit nécessairement contenir toute la réponse.
+L'abstention est réservée à l'absence réelle d'une information indispensable dans
+l'ensemble du contexte. Les connaissances externes restent interdites. Cette
+instruction vise notamment les comparaisons comme Q18 ; son efficacité n'a pas
+été mesurée par un nouvel appel Gemini. Le validateur de citations est inchangé.
+
 Chaque affirmation doit être suivie d'une citation exacte `[S1]`, `[S2]` ou `[S3]`
 présente dans la liste réellement disponible. Plusieurs citations s'écrivent
 `[S1] [S2]`. Les formats `[1]`, `(Source 1)` et `[S1, S2]` sont interdits par le
@@ -67,11 +77,22 @@ brut n'est affiché ou enregistré. Les erreurs sont des messages fixes.
 ## Cache, latences et usage
 
 Les caches sont `results/generation/gemini/<identité>.response.json`.
-L'identité associe provider, modèle, prompt v3, paramètres, SDK, code, configuration
+L'identité associe provider, modèle, prompt v4, paramètres, SDK, code, configuration
 et empreintes du corpus/chunks/embeddings/index. `.env` et la clé sont exclus.
 Le contenu est lui-même vérifié par empreinte. Un cache altéré bloque sans
 régénération payante implicite. Aucun ancien fournisseur n'est accepté, aucune
 migration de réponse ou réécriture de provenance n'est effectuée.
+
+Les réponses, prompts enregistrés, journaux et grilles v3 restent intégralement
+à leur emplacement d'origine. Le changement de version, de code et de configuration
+produit de nouvelles identités de réponse et de batch : aucune réponse v3, y compris
+une abstention, n'est réutilisée comme réponse v4. Un ancien enregistrement reste
+vérifiable avec `load_record(path, record["identity"])`, sans appel API ; cela ne
+le rend pas compatible avec l'identité active. La génération accepte uniquement
+la version 4. `--resume` reprend le lot de l'identité courante, pas le lot v3.
+Changer de version ne lance aucun appel, mais une future exécution `--live` peut
+générer de nouvelles réponses pour les questions déjà traitées en v3. Il ne faut
+ni supprimer les archives ni recopier leurs réponses sous une identité v4.
 
 Les enregistrements conservent question, réponse, sources, citations, modèles
 demandé/renvoyé, paramètres, date UTC, latences et tokens fournis par Gemini.
