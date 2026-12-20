@@ -1,4 +1,4 @@
-"""Phase 8.1 tests: synthetic passages, simulated Groq and network blocked."""
+"""Phase 8.1 tests: synthetic passages, simulated Gemini and network blocked."""
 
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
@@ -15,16 +15,19 @@ from unittest.mock import Mock, patch
 from src.generation import (
     ROOT, INSUFFICIENT, GenerationError, Generator, build_messages, canonical,
     citation_ids, compute_identity, load_record, load_settings, main,
-    open_retriever, prepare_sources, save_record,
+    open_retriever, prepare_sources, save_record, make_client,
 )
 
 
 class GenerationTests(unittest.TestCase):
     def setUp(self):
-        # This is a deliberately invalid test credential, never a real Groq key.
+        # This is a deliberately invalid test credential, never a real Gemini key.
         self.secret = "UNIT_TEST_ONLY_NOT_A_REAL_CREDENTIAL"
-        self.environment = patch.dict(os.environ, {"GROQ_API_KEY": self.secret}, clear=True)
+        self.environment = patch.dict(os.environ, {"GEMINI_API_KEY": self.secret}, clear=True)
         self.environment.start()
+        loader = patch("src.generation.load_environment")
+        loader.start()
+        self.addCleanup(loader.stop)
         self.addCleanup(self.environment.stop)
         for target in ("socket.socket.connect", "socket.create_connection"):
             guard = patch(target, side_effect=AssertionError("Network forbidden in unit tests"))
@@ -50,21 +53,18 @@ class GenerationTests(unittest.TestCase):
         self.open_mock = self.opener.start()
         self.addCleanup(self.opener.stop)
         self.identity_patch = patch("src.generation.compute_identity", side_effect=lambda s, q: {
-            "schema": 1, "question": q, "settings": deepcopy(s), "artifact_sha256": {"synthetic_fixture": "v1"}})
+            "schema": 2, "provider": "gemini", "model": s["model"], "question": q, "settings": deepcopy(s), "artifact_sha256": {"synthetic_fixture": "v1"}})
         self.identity_patch.start()
         self.addCleanup(self.identity_patch.stop)
         self.response = SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content="Réponse de test appuyée par la source. [S1]"), finish_reason="stop")],
-            model="openai/gpt-oss-120b",
-            usage=SimpleNamespace(prompt_tokens=100, completion_tokens=20, total_tokens=120),
-            headers={"Authorization": "Bearer " + self.secret},
+            candidates=[SimpleNamespace(content=SimpleNamespace(parts=[SimpleNamespace(
+                text="Réponse de test appuyée par la source. [S1]", thought=False)]), finish_reason="STOP")],
+            model_version=self.settings["model"], prompt_feedback=None,
+            usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=20, total_token_count=120),
+            sdk_http_response=SimpleNamespace(headers={"Authorization": "Bearer " + self.secret}),
         )
         self.client = Mock()
-        self.client.chat.completions.create.return_value = self.response
-        def raw_create(**kwargs):
-            response = self.client.chat.completions.create(**kwargs)
-            return SimpleNamespace(headers=getattr(response, "headers", {}), parse=lambda: response)
-        self.client.with_raw_response.chat.completions.create.side_effect = raw_create
+        self.client.models.generate_content.return_value = self.response
         self.limiter = Mock(policy={})
         self.limiter.call.side_effect = lambda operation, tokens: (operation(), {
             "api_seconds": 0.01, "attempts": 1, "wait_seconds": 0, "request_id": "test"})
@@ -107,12 +107,12 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(record["usage"], {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120})
         self.assertGreaterEqual(record["generation_seconds"], 0)
         self.assertGreaterEqual(record["retrieval_seconds"], 0)
-        self.factory.assert_called_once_with(api_key=self.secret, base_url="https://api.groq.com", timeout=60.0, max_retries=0)
-        call = self.client.chat.completions.create.call_args.kwargs
-        self.assertEqual(call["model"], "openai/gpt-oss-120b")
-        self.assertFalse(call["store"])
-        self.assertFalse(call["stream"])
-        self.assertEqual(call["max_completion_tokens"], 1024)
+        self.factory.assert_called_once_with(api_key=self.secret, timeout_seconds=60.0)
+        call = self.client.models.generate_content.call_args.kwargs
+        self.assertEqual(call["model"], "gemini-3.5-flash-lite")
+        self.assertEqual(call["config"]["tools"], [])
+        self.assertTrue(call["config"]["automatic_function_calling"]["disable"])
+        self.assertEqual(call["config"]["max_output_tokens"], 2048)
         self.client.close.assert_called_once()
         raw = Path(result["cache_path"]).read_text(encoding="utf-8")
         for forbidden in (self.secret, "Authorization", "headers", "reasoning_content"):
@@ -135,7 +135,7 @@ class GenerationTests(unittest.TestCase):
         self.generator.run("Question ?", output=self.directory / "preview.json")
         result = self.generator.run("Question ?", live=True)
         self.assertFalse(result["reused"])
-        self.client.chat.completions.create.assert_called_once()
+        self.client.models.generate_content.assert_called_once()
         self.assertEqual(json.loads((self.directory / "preview.json").read_text(encoding="utf-8"))["status"], "preview")
 
     def test_changed_question_or_parameters_require_distinct_saved_entries(self):
@@ -145,7 +145,7 @@ class GenerationTests(unittest.TestCase):
         changed["temperature"] = 0.3
         third = Generator(changed, client_factory=self.factory).run("Question A ?", live=True)
         self.assertEqual(len({r["cache_path"] for r in (first, second, third)}), 3)
-        self.assertEqual(self.client.chat.completions.create.call_count, 3)
+        self.assertEqual(self.client.models.generate_content.call_count, 3)
 
     def test_retriever_instance_and_query_model_can_be_reused(self):
         self.generator.run("Question A ?")
@@ -154,7 +154,7 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(self.retriever.search.call_count, 2)
 
     def test_missing_key_is_safe_and_creates_no_response(self):
-        os.environ.pop("GROQ_API_KEY")
+        os.environ.pop("GEMINI_API_KEY")
         with self.assertRaises(GenerationError) as caught:
             self.generator.run("Question ?", live=True)
         self.assertEqual(caught.exception.code, "missing_key")
@@ -163,7 +163,7 @@ class GenerationTests(unittest.TestCase):
 
     def test_empty_context_returns_local_insufficiency_without_api_or_key(self):
         self.retriever.search.return_value = []
-        os.environ.pop("GROQ_API_KEY")
+        os.environ.pop("GEMINI_API_KEY")
         record = self.generator.run("Question ?", live=True)["record"]
         self.assertEqual(record["answer"], INSUFFICIENT)
         self.assertEqual(record["status"], "insufficient_context")
@@ -172,7 +172,7 @@ class GenerationTests(unittest.TestCase):
         self.factory.assert_not_called()
 
     def test_llm_can_explicitly_report_insufficient_nonempty_context(self):
-        self.response.choices[0].message.content = INSUFFICIENT
+        self.response.candidates[0].content.parts[0].text = INSUFFICIENT
         record = self.generator.run("Question ?", live=True)["record"]
         self.assertEqual(record["status"], "insufficient_context")
         self.assertEqual(record["cited_source_ids"], [])
@@ -181,7 +181,7 @@ class GenerationTests(unittest.TestCase):
         sources = prepare_sources(self.passages)
         self.assertEqual(citation_ids("Fait [S3] puis [S1] et [S1].", sources), ["S1", "S3"])
         for answer in ("Sans citation.", "Invention [S4].", "Mixte [S1] [S99]."):
-            self.response.choices[0].message.content = answer
+            self.response.candidates[0].content.parts[0].text = answer
             with self.subTest(answer=answer), self.assertRaises(GenerationError) as caught:
                 self.generator.run(answer, live=True)
             self.assertEqual(caught.exception.code, "citations")
@@ -228,30 +228,90 @@ class GenerationTests(unittest.TestCase):
                 self.assertIn("fait fictif à ne pas reprendre", system)
 
     def test_empty_truncated_or_malformed_response_not_saved(self):
-        for content, finish in (("", "stop"), (None, "stop"), ("Début [S1]", "length")):
-            self.response.choices[0].message.content = content
-            self.response.choices[0].finish_reason = finish
+        for content, finish in (("", "STOP"), (None, "STOP"), ("Début [S1]", "MAX_TOKENS")):
+            self.response.candidates[0].content.parts[0].text = content
+            self.response.candidates[0].finish_reason = finish
             with self.assertRaises(GenerationError) as caught:
                 self.generator.run("Question ?", live=True)
             self.assertEqual(caught.exception.code, "response")
         self.assertFalse((self.directory / "responses").exists())
 
     def test_optional_usage_is_null_when_unavailable(self):
-        self.response.usage = None
+        self.response.usage_metadata = None
         record = self.generator.run("Question ?", live=True)["record"]
         self.assertIsNone(record["usage"])
+
+    def test_client_uses_explicit_key_developer_api_and_no_sdk_retries(self):
+        with patch("google.genai.Client") as factory:
+            client = make_client(api_key=self.secret, timeout_seconds=60)
+        factory.assert_called_once_with(api_key=self.secret, vertexai=False, http_options={
+            "api_version": "v1beta", "timeout": 60000, "retry_options": {"attempts": 1}})
+        self.assertIs(client, factory.return_value)
+
+    def test_blocked_and_thought_only_responses_are_never_saved(self):
+        self.response.prompt_feedback = SimpleNamespace(block_reason="SAFETY")
+        with self.assertRaises(GenerationError) as caught:
+            self.generator.run("Question bloquée ?", live=True)
+        self.assertEqual(caught.exception.code, "response")
+        self.response.prompt_feedback = None
+        self.response.candidates[0].content.parts[0].thought = True
+        with self.assertRaises(GenerationError):
+            self.generator.run("Question raisonnement seul ?", live=True)
+        self.assertFalse(list(self.directory.rglob("*.response.json")))
+
+    def test_sdk_generate_content_uses_offline_transport_and_safe_fields(self):
+        import httpx
+        from google import genai
+        requests = []
+        def transport(request):
+            requests.append(request)
+            return httpx.Response(200, json={
+                "candidates": [{"content": {"role": "model", "parts": [{"text": "Réponse simulée. [S1]"}]},
+                                "finishReason": "STOP"}],
+                "modelVersion": self.settings["model"],
+                "usageMetadata": {"promptTokenCount": 12, "candidatesTokenCount": 8, "totalTokenCount": 20}})
+        def factory(**kwargs):
+            return genai.Client(api_key=kwargs["api_key"], vertexai=False, http_options={
+                "retry_options": {"attempts": 1},
+                "httpx_client": httpx.Client(transport=httpx.MockTransport(transport))})
+        result = Generator(self.settings, client_factory=factory).run("Question SDK ?", live=True)
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(result["record"]["provider"], "gemini")
+        self.assertEqual(result["record"]["usage"]["total_tokens"], 20)
+        self.assertNotIn(self.secret, Path(result["cache_path"]).read_text(encoding="utf-8"))
+
+    def test_provider_configuration_dependency_and_identity_are_gemini_only(self):
+        self.assertEqual(self.settings["provider"], "gemini")
+        self.assertEqual(self.settings["tier"], "free")
+        requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("google-genai==1.75.0", requirements)
+        dependencies = {line.split("==")[0] for line in requirements.splitlines()
+                        if line.strip() and not line.startswith("#")}
+        self.assertEqual(dependencies - {"torch", "sentence-transformers", "numpy", "faiss-cpu"},
+                         {"google-genai"})
+        tree = ast.parse((ROOT / "src/generation.py").read_text(encoding="utf-8"))
+        import sys
+        imports = {node.module.split(".")[0] for node in ast.walk(tree)
+                   if isinstance(node, ast.ImportFrom) and node.module}
+        imports.update(alias.name.split(".")[0] for node in ast.walk(tree)
+                       if isinstance(node, ast.Import) for alias in node.names)
+        self.assertLessEqual(imports - sys.stdlib_module_names, {"src", "google"})
+        for changes in ({"provider": "archived-provider"}, {"tier": "paid"}):
+            from src.generation import validate_settings
+            with self.assertRaises(GenerationError):
+                validate_settings({**self.settings, **changes})
 
     def test_api_errors_quotas_timeout_never_echo_raw_error_or_headers(self):
         for status, code in ((401, "authentication"), (403, "authentication"), (429, "rate_limit_unknown"), (500, "api")):
             error = RuntimeError("Authorization: Bearer " + self.secret)
             error.status_code = status
-            self.client.chat.completions.create.side_effect = error
+            self.client.models.generate_content.side_effect = error
             with self.subTest(status=status), self.assertRaises(GenerationError) as caught:
                 self.generator.run("Question ?", live=True)
             self.assertEqual(caught.exception.code, code)
             self.assertNotIn(self.secret, str(caught.exception))
             self.assertNotIn("Authorization", str(caught.exception))
-        self.client.chat.completions.create.side_effect = TimeoutError(self.secret)
+        self.client.models.generate_content.side_effect = TimeoutError(self.secret)
         with self.assertRaises(GenerationError) as caught:
             self.generator.run("Question ?", live=True)
         self.assertEqual(caught.exception.code, "timeout")
@@ -264,7 +324,7 @@ class GenerationTests(unittest.TestCase):
         with self.assertRaises(GenerationError):
             self.generator.run("Question ?")
         self.retriever.search.return_value = deepcopy(self.passages)
-        self.response.choices[0].message.content = "Réponse [S1] " + self.secret
+        self.response.candidates[0].content.parts[0].text = "Réponse [S1] " + self.secret
         with self.assertRaises(GenerationError) as caught:
             self.generator.run("Question ?", live=True)
         self.assertEqual(caught.exception.code, "secret")
@@ -378,7 +438,7 @@ class GenerationTests(unittest.TestCase):
             for node in ast.walk(tree):
                 if isinstance(node, ast.Call):
                     name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-                    self.assertNotIn(name, {"run", "complete", "search", "open_retriever", "Groq", "Generator"})
+                    self.assertNotIn(name, {"run", "complete", "search", "open_retriever", "Gemini", "Generator"})
 
 
 if __name__ == "__main__":

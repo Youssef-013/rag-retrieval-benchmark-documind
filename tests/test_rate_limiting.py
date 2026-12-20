@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from src.rate_limiting import (RateLimiter, RateLimitFailure, classify_error, duration,
+from src.rate_limiting import (RateLimiter, RateLimitFailure, classify_error, duration, retry_information,
                                get_rate_limiter, load_policy, safe_headers)
 
 
@@ -27,8 +27,8 @@ class Clock:
 
 def http_error(kind="RPM", headers=None):
     error = RuntimeError("SECRET_FIXTURE_NOT_A_REAL_KEY")
-    error.status_code = 429
-    error.body = {"error": {"message": "Rate limit reached on " + kind}}
+    error.code = 429
+    error.details = {"error": {"message": "Rate limit reached on " + kind}}
     error.response = SimpleNamespace(headers=headers or {})
     return error
 
@@ -60,8 +60,8 @@ class RateLimiterTests(unittest.TestCase):
             return self.response()
         self.limiter.call(operation, 100)
         self.make_limiter().call(operation, 100)
-        self.assertEqual(calls, [1_000_000, 1_000_025])
-        self.assertEqual(sum(self.clock.sleeps), 25)
+        self.assertEqual(calls, [1_000_000, 1_000_013])
+        self.assertEqual(sum(self.clock.sleeps), 13)
         self.assertIs(get_rate_limiter(self.directory), get_rate_limiter(self.directory))
 
     def test_retry_after_seconds_and_http_date(self):
@@ -87,42 +87,43 @@ class RateLimiterTests(unittest.TestCase):
         self.assertEqual(self.clock.sleeps, [30, 60])
         self.assertGreaterEqual(self.limiter.read()["next_allowed"], self.clock() + 60)
 
-    def test_tpm_reset_and_positive_remaining_tokens_are_respected(self):
-        self.limiter.call(lambda: self.response({"x-ratelimit-remaining-tokens": "200",
-                                               "x-ratelimit-reset-tokens": "1m10s"}), 100)
-        _, timing = self.limiter.call(lambda: self.response(), 300)
+    def test_retry_info_is_combined_with_retry_after(self):
+        error = http_error("TPM", {"Retry-After": "40"})
+        error.details["error"]["details"] = [{"@type": "type.googleapis.com/google.rpc.RetryInfo",
+                                              "retryDelay": "70s"}]
+        self.assertEqual(retry_information(error, self.clock())["retry-after"], 70)
+        operation = Mock(side_effect=[error, self.response()])
+        _, timing = self.limiter.call(operation, 100)
         self.assertEqual(timing["wait_seconds"], 70)
         self.assertEqual(self.clock.sleeps, [60, 10])
 
-    def test_success_headers_prevent_following_call_when_tokens_exhausted(self):
-        self.limiter.call(lambda: self.response({"x-ratelimit-remaining-tokens": "0",
-                                               "x-ratelimit-reset-tokens": "45s"}), 100)
-        _, timing = self.make_limiter().call(lambda: self.response(), 100)
-        self.assertEqual(timing["wait_seconds"], 45)
-
-    def test_daily_headers_mean_rpd_and_never_trigger_retry(self):
-        operation = Mock(side_effect=http_error("TPM", {
-            "x-ratelimit-remaining-requests": "0", "x-ratelimit-reset-requests": "2h"}))
+    def test_daily_quota_failure_is_never_retried(self):
+        error = http_error("GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+        error.details["error"]["details"] = [{"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]
+        operation = Mock(side_effect=error)
         with self.assertRaises(RateLimitFailure) as caught:
             self.limiter.call(operation, 100)
         self.assertEqual(caught.exception.code, "daily_quota")
-        self.assertEqual(operation.call_count, 1)
-        operation.reset_mock()
+        operation.assert_called_once()
         with self.assertRaises(RateLimitFailure):
             self.make_limiter().call(operation, 100)
-        operation.assert_not_called()
+        operation.assert_called_once()
         self.assertEqual(self.clock.sleeps, [])
 
-    def test_daily_success_header_and_local_daily_limits_block_without_call(self):
-        self.limiter.call(lambda: self.response({"x-ratelimit-remaining-requests": "0",
-                                               "x-ratelimit-reset-requests": "1h"}), 100)
-        operation = Mock()
+    def test_free_quota_zero_stops_instead_of_useless_retries(self):
+        error = http_error("GenerateRequestsPerMinutePerProjectPerModel-FreeTier")
+        error.details["error"]["details"] = [{"violations": [{"quotaValue": "0"}]}]
+        operation = Mock(side_effect=error)
         with self.assertRaises(RateLimitFailure) as caught:
             self.limiter.call(operation, 100)
-        self.assertEqual(caught.exception.code, "daily_quota")
-        operation.assert_not_called()
+        self.assertEqual(caught.exception.code, "quota_exhausted")
+        operation.assert_called_once()
+
+    def test_local_daily_request_and_optional_token_budgets(self):
+        operation = Mock()
         for key, limit in (("rpd", 1), ("tpd", 150)):
-            self.path.unlink()
+            self.path.unlink(missing_ok=True)
             self.policy[key] = limit
             limiter = self.make_limiter()
             limiter.call(lambda: self.response(), 100)
@@ -133,16 +134,15 @@ class RateLimiterTests(unittest.TestCase):
 
     def test_local_rolling_token_window_and_reported_usage(self):
         _, timing = self.limiter.call(lambda: self.response(), 5000)
-        self.limiter.update_usage(timing["request_id"], 7609)
+        self.limiter.update_usage(timing["request_id"], 9900)
         _, timing = self.limiter.call(lambda: self.response(), 500)
         self.assertEqual(timing["wait_seconds"], 60)
-        self.assertEqual(self.limiter.read()["events"][0]["tokens"], 7609)
+        self.assertEqual(self.limiter.read()["events"][0]["tokens"], 9900)
 
-    def test_provider_limit_tokens_cannot_be_exceeded_by_reservation(self):
-        self.limiter.call(lambda: self.response({"x-ratelimit-limit-tokens": "200"}), 100)
+    def test_local_token_reservation_too_large_does_not_send(self):
         operation = Mock()
         with self.assertRaises(RateLimitFailure) as caught:
-            self.limiter.call(operation, 300)
+            self.limiter.call(operation, self.policy["tpm"] + 1)
         self.assertEqual(caught.exception.code, "token_budget")
         operation.assert_not_called()
 
@@ -186,11 +186,10 @@ class RateLimiterTests(unittest.TestCase):
                            ("other", "rate_limit_unknown")):
             self.assertEqual(classify_error(http_error(kind)), code)
 
-    def test_headers_are_numeric_allowlist_and_never_persist_authentication(self):
-        headers = {"Authorization": "SECRET_FIXTURE_NOT_A_REAL_KEY", "retry-after": "26",
-                   "x-ratelimit-remaining-tokens": "5000", "x-ratelimit-reset-tokens": "2m59.56s"}
-        self.assertEqual(safe_headers(headers, self.clock())["x-ratelimit-reset-tokens"], 179.56)
-        self.limiter.call(lambda: self.response(headers), 100)
+    def test_retry_after_is_the_only_retained_header(self):
+        headers = {"Authorization": "SECRET_FIXTURE_NOT_A_REAL_KEY", "retry-after": "26"}
+        self.assertEqual(safe_headers(headers, self.clock()), {"retry-after": 26})
+        self.limiter.call(lambda: SimpleNamespace(sdk_http_response=SimpleNamespace(headers=headers)), 100)
         text = self.path.read_text(encoding="utf-8")
         self.assertNotIn("Authorization", text)
         self.assertNotIn("SECRET_FIXTURE_NOT_A_REAL_KEY", text)
@@ -205,7 +204,7 @@ class RateLimiterTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "rate_limit_state")
         operation.assert_not_called()
         policy_path = self.directory / "policy.json"
-        for field, value in (("min_interval_seconds", 24), ("max_attempts", 0),
+        for field, value in (("min_interval_seconds", 0), ("max_attempts", 0),
                              ("max_attempts", True), ("retry_network_errors", "yes")):
             policy = load_policy()
             policy[field] = value

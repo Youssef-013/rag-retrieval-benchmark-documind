@@ -1,4 +1,4 @@
-"""Offline batch tests: real orchestration/cache, synthetic retrieval and Groq."""
+"""Offline batch tests: real orchestration/cache, synthetic retrieval and Gemini."""
 
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
@@ -15,16 +15,19 @@ from unittest.mock import Mock, patch
 
 from src import generation_batch as batch
 from src.rate_limiting import RateLimiter, load_policy
-from src.generation import (Generator, GenerationError, ROOT, canonical, compatible_identities,
-                            load_compatible_record, load_settings, save_record)
+from src.generation import (Generator, GenerationError, ROOT, canonical,
+                            load_record, load_settings, save_record)
 
 
 class BatchTests(unittest.TestCase):
     def setUp(self):
         self.secret = "FAKE_BATCH_TEST_CREDENTIAL_NEVER_REAL"
-        guard = patch.dict(os.environ, {"GROQ_API_KEY": self.secret}, clear=True)
+        guard = patch.dict(os.environ, {"GEMINI_API_KEY": self.secret}, clear=True)
         guard.start()
         self.addCleanup(guard.stop)
+        loader = patch("src.generation.load_environment")
+        loader.start()
+        self.addCleanup(loader.stop)
         for target in ("socket.socket.connect", "socket.create_connection"):
             guard = patch(target, side_effect=AssertionError("Network forbidden"))
             guard.start()
@@ -35,7 +38,7 @@ class BatchTests(unittest.TestCase):
         self.settings = load_settings()
         self.settings["cache_dir"] = str(self.directory)
         self.questions, self.questions_sha = batch.load_questions()
-        self.identity = lambda s, q: {"question": q, "settings": deepcopy(s), "fixture": "synthetic"}
+        self.identity = lambda s, q: {"schema": 2, "provider": "gemini", "model": s["model"], "question": q, "settings": deepcopy(s), "fixture": "synthetic"}
         for target in ("src.generation.compute_identity", "src.generation_batch.compute_identity"):
             guard = patch(target, side_effect=self.identity)
             guard.start()
@@ -51,15 +54,12 @@ class BatchTests(unittest.TestCase):
         self.open_mock = guard.start()
         self.addCleanup(guard.stop)
         self.client = Mock()
-        self.client.chat.completions.create.return_value = SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content="Réponse synthétique. [S1]"),
-                                     finish_reason="stop")],
-            model=self.settings["model"], usage=SimpleNamespace(prompt_tokens=12, completion_tokens=8, total_tokens=20))
+        self.client.models.generate_content.return_value = SimpleNamespace(
+            candidates=[SimpleNamespace(content=SimpleNamespace(parts=[SimpleNamespace(
+                text="Réponse synthétique. [S1]", thought=False)]), finish_reason="STOP")],
+            model_version=self.settings["model"], prompt_feedback=None,
+            usage_metadata=SimpleNamespace(prompt_token_count=12, candidates_token_count=8, total_token_count=20))
         self.factory = Mock(return_value=self.client)
-        def raw_create(**kwargs):
-            response = self.client.chat.completions.create(**kwargs)
-            return SimpleNamespace(headers={}, parse=lambda: response)
-        self.client.with_raw_response.chat.completions.create.side_effect = raw_create
         self.limiter = Mock(policy={})
         self.limiter.call.side_effect = lambda operation, tokens: (operation(), {
             "api_seconds": 0.01, "attempts": 1, "wait_seconds": 0, "request_id": "test"})
@@ -88,7 +88,7 @@ class BatchTests(unittest.TestCase):
             batch.load_questions(altered)
         self.assertEqual((ROOT / "data/annotations/questions.json").read_bytes(), before)
 
-    def test_dry_run_twenty_questions_one_model_no_groq_no_answers(self):
+    def test_dry_run_twenty_questions_one_model_no_gemini_no_answers(self):
         result = self.run_batch(limit=20)
         self.assertEqual(result["status"], "prepared")
         self.factory.assert_not_called()
@@ -108,7 +108,7 @@ class BatchTests(unittest.TestCase):
         self.assertFalse(list(self.directory.glob("*.response.json")))
 
     def test_live_saves_each_response_before_next_question_and_reuses_one_model(self):
-        original = self.client.chat.completions.create.return_value
+        original = self.client.models.generate_content.return_value
         calls = []
 
         def complete(**kwargs):
@@ -116,7 +116,7 @@ class BatchTests(unittest.TestCase):
             calls.append(kwargs)
             return original
 
-        self.client.chat.completions.create.side_effect = complete
+        self.client.models.generate_content.side_effect = complete
         result = self.run_batch(live=True, limit=3)
         self.assertEqual(result["status"], "completed")
         self.assertEqual(len(calls), 3)
@@ -128,8 +128,8 @@ class BatchTests(unittest.TestCase):
                     "generation_seconds", "retrieval_seconds", "usage"):
             self.assertIsNotNone(record[key])
         for call, question in zip(calls, self.questions):
-            self.assertEqual(json.loads(call["messages"][1]["content"])["question"], question["question"])
-            self.assertNotIn("reference_answer", json.dumps(call["messages"]))
+            self.assertEqual(json.loads(call["contents"])["question"], question["question"])
+            self.assertNotIn("reference_answer", json.dumps(call["config"]) + call["contents"])
 
     def test_resume_extends_limit_without_repeating_success_or_loading_model(self):
         result = self.run_batch(live=True, limit=2)
@@ -165,100 +165,39 @@ class BatchTests(unittest.TestCase):
                               clock=lambda: clock[0], sleep=sleep)
         error = RuntimeError(self.secret)
         error.status_code = 429
-        error.body = {"error": {"message": "Tokens per minute (TPM) exceeded"}}
+        error.details = {"error": {"message": "Tokens per minute (TPM) exceeded"}}
         error.response = SimpleNamespace(headers={"retry-after": "45", "Authorization": self.secret})
-        response = self.client.chat.completions.create.return_value
-        self.client.chat.completions.create.side_effect = [error, response, response, response]
+        response = self.client.models.generate_content.return_value
+        self.client.models.generate_content.side_effect = [error, response, response, response]
         with patch("src.generation.get_rate_limiter", return_value=limiter):
             result = self.run_batch(live=True, limit=3)
             self.assertEqual(result["status"], "completed")
             records = batch.load_saved_results(self.settings)
             self.assertEqual(records[0]["record"]["rate_limit"]["attempts"], 2)
-            self.assertEqual(records[0]["record"]["rate_limit"]["wait_seconds"], 60)
-            self.assertEqual(self.client.chat.completions.create.call_count, 4)
+            self.assertEqual(records[0]["record"]["rate_limit"]["wait_seconds"], 45)
+            self.assertEqual(self.client.models.generate_content.call_count, 4)
             files = {p: p.read_bytes() for p in self.directory.glob("*.response.json")}
             self.assertEqual(len(files), 3)
             state = limiter.path.read_bytes()
             self.run_batch(live=True, limit=3, resume=True)
-            self.assertEqual(self.client.chat.completions.create.call_count, 4)
+            self.assertEqual(self.client.models.generate_content.call_count, 4)
             self.assertEqual(limiter.path.read_bytes(), state)
             for path, content in files.items():
                 self.assertEqual(path.read_bytes(), content)
             self.assertNotIn(self.secret, limiter.path.read_text(encoding="utf-8"))
 
-    def test_installed_groq_sdk_raw_response_with_offline_transport(self):
-        import httpx
-        from groq import Groq
-
-        clock = [1_000_000.0]
-        def sleep(seconds):
-            clock[0] += seconds
-        limiter = RateLimiter(self.directory / "rate_limit_state.json", load_policy(),
-                              clock=lambda: clock[0], sleep=sleep)
-        requests = []
-        def transport(request):
-            requests.append(request)
-            return httpx.Response(200, headers={"x-ratelimit-remaining-tokens": "0",
-                                                "x-ratelimit-reset-tokens": "45s"}, json={
-                "id": "synthetic-test", "object": "chat.completion", "created": 1,
-                "model": self.settings["model"], "choices": [{"index": 0, "finish_reason": "stop",
-                    "message": {"role": "assistant", "content": "Réponse synthétique. [S1]"}}],
-                "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20}})
-        def factory(**kwargs):
-            return Groq(http_client=httpx.Client(transport=httpx.MockTransport(transport)), **kwargs)
-        engine = Generator(self.settings, client_factory=factory)
-        with patch("src.generation.get_rate_limiter", return_value=limiter):
-            first = engine.run("Question de test SDK 1 ?", live=True)
-            second = engine.run("Question de test SDK 2 ?", live=True)
-        self.assertEqual(len(requests), 2)
-        self.assertEqual(first["record"]["usage"]["total_tokens"], 20)
-        self.assertEqual(second["record"]["rate_limit"]["wait_seconds"], 45)
-
-    def test_previous_prompt_cache_reused_without_relabel_or_api_in_batch(self):
-        identity = lambda s, q: {"schema": 1, "question": q, "settings": deepcopy(s),
-                                "groq_sdk_version": "test", "artifact_sha256": {
-                                    "code/generation.py": "new-test-code", "corpus": "unchanged-test-corpus"}}
-        with patch("src.generation.compute_identity", side_effect=identity), \
-                patch("src.generation_batch.compute_identity", side_effect=identity):
-            generated = self.engine.run(self.questions[0]["question"], live=True)
-            record = deepcopy(generated["record"])
-            current = record["identity"]
-            record["identity"] = compatible_identities(current)[-1]
-            record["messages"][0]["content"] = "Synthetic previous prompt fixture."
-            record.pop("record_sha256")
-            record["record_sha256"] = sha256(canonical(record)).hexdigest()
-            path = self.directory / (sha256(canonical(record["identity"])).hexdigest() + ".response.json")
-            save_record(path, record)
-            Path(generated["cache_path"]).unlink()  # Temporary test cache only.
-            before = path.read_bytes()
-            self.factory.reset_mock()
-            self.open_mock.reset_mock()
-            result = self.run_batch(live=True, limit=1)
-            self.factory.assert_not_called()
-            self.open_mock.assert_not_called()
-            journal = json.loads(Path(result["journal"]).read_text(encoding="utf-8"))
-            entry = journal["questions"]["Q01"]
-            self.assertTrue(entry["reused_previous_prompt"])
-            self.assertEqual(entry["response_prompt_version"], 1)
-            self.assertEqual(batch.load_saved_results(self.settings)[0]["record"], record)
-            self.assertEqual(path.read_bytes(), before)
-            # No bypass for any other setting, question, artifact or unknown old implementation.
-            for field in ("question", "temperature", "corpus", "code"):
-                changed = deepcopy(current)
-                if field == "question":
-                    changed["question"] += " changed"
-                elif field == "temperature":
-                    changed["settings"]["temperature"] += 0.1
-                elif field == "corpus":
-                    changed["artifact_sha256"]["corpus"] = "changed"
-                else:
-                    changed["settings"]["prompt_version"] = 99
-                with self.subTest(field=field), self.assertRaises(GenerationError):
-                    load_compatible_record(path, changed)
-            path.write_text("{}", encoding="utf-8")
-            with self.assertRaises(GenerationError):
-                self.engine.run(self.questions[0]["question"], live=True)
-            self.factory.assert_not_called()
+    def test_cached_other_provider_is_rejected_without_api(self):
+        result = self.run_batch(live=True, limit=1)
+        path = next(self.directory.glob("*.response.json"))
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["provider"] = "archived-provider"
+        record.pop("record_sha256")
+        record["record_sha256"] = sha256(canonical(record)).hexdigest()
+        path.write_text(json.dumps(record), encoding="utf-8")
+        self.factory.reset_mock()
+        resumed = self.run_batch(live=True, limit=1, resume=True)
+        self.assertEqual(resumed["error_code"], "cache")
+        self.factory.assert_not_called()
 
     def test_interrupted_journal_write_preserves_saved_response(self):
         original = batch.save_journal
@@ -292,15 +231,15 @@ class BatchTests(unittest.TestCase):
     def test_errors_stop_safely_and_explicit_resume_retries_failed_only(self):
         quota = RuntimeError(self.secret)
         quota.status_code = 429
-        normal = self.client.chat.completions.create.return_value
-        self.client.chat.completions.create.side_effect = [normal, quota]
+        normal = self.client.models.generate_content.return_value
+        self.client.models.generate_content.side_effect = [normal, quota]
         result = self.run_batch(live=True, limit=3)
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(result["error_code"], "rate_limit_unknown")
         self.assertEqual(self.factory.call_count, 2)
         self.assertEqual(len(list(self.directory.glob("*.response.json"))), 1)
         self.assertNotIn(self.secret, Path(result["journal"]).read_text(encoding="utf-8"))
-        self.client.chat.completions.create.side_effect = None
+        self.client.models.generate_content.side_effect = None
         self.run_batch(live=True, limit=3, resume=True)
         self.assertEqual(self.factory.call_count, 4)
 
