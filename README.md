@@ -367,73 +367,67 @@ The analysis does not re-encode, search, change the Ground Truth, or implement
 any following exercise. Without Matplotlib, CSV analysis remains available with
 `--tables-only`; figures wait for manual installation.
 
-## Exercise 8 — Opt-in generation, reference batch and human review preparation
+## Exercise 8 — Gemini Free Tier generation and human review preparation
 
-The existing **E5/S3 + FAISS Top-3 + Groq `openai/gpt-oss-120b`** pipeline is
-reused unchanged. `src/generation_batch.py` processes the 20 approved, frozen
-questions, retaining one retriever/index/E5 instance and saving each successful
-answer immediately. Only the question and retrieved context reach Groq; reference
-answers and relevance annotations remain for human review.
+The sole LLM provider is **Gemini Developer API**, using the official
+`google-genai==1.75.0` SDK and configured model **`gemini-3.5-flash-lite`**.
+Google's [current pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+lists free input/output for this model. Its availability to this specific project
+has not been tested live. Use a Free Tier project in AI Studio, without enabling
+billing. The API key alone cannot prove a project's billing tier; the SDK has no
+parameter that forces free billing. There is no paid-provider/model fallback,
+Vertex AI, external tool, grounding or server-side batch API.
 
-Prompt v2 requires an exact available `[S1]`–`[S3]` citation after every factual
-claim, forbids alternative citation formats, and gives a clearly fictional format
-example. Syntactic validation remains unchanged; semantic support still needs human
-review. The citation fix permits narrowly verified reuse of the pinned v1 caches:
-Q01/Q02 keep their original prompts/hashes and are not regenerated. A new batch
-identity preserves old journals and records the reused prompt version. See the
-[citation and cache rules](docs/GENERATION_GUIDE.md).
+Architecture: reference question → unchanged **local E5/S3, FAISS Top-3** →
+structured French prompt → Gemini → strict citation validation → immediate JSON
+save. Reference answers/annotations are never sent to the model. Citations must
+use available `[S1]`–`[S3]` labels; exact context-insufficiency abstention remains
+allowed. Syntax checks do not establish semantic faithfulness.
 
-Choose `--dry-run` (local contexts, no Groq) or `--live` (explicit API permission).
-`--limit N` selects the first N questions including cached ones; `--resume`
-reuses verified successes and retries failed/unattempted questions. Execution
-stops after bounded rate-limit retries or immediately for non-retryable errors.
-An interrupted remote call may already have consumed quota. Run a single batch
-process at a time.
+Copy `.env.example` to `.env` only if the file does not exist, then replace its
+placeholder once with your key. The loader reads only `GEMINI_API_KEY`, never
+executes/interpolates the file, and gives an existing environment value precedence.
+`.env` is ignored; no key, authentication header or raw HTTP error is saved.
 
-`configs/generation_rate_limits.json` sets **25 s minimum between API attempts**,
-RPM=10, RPD=100, TPM=8000 and TPD=200000. A shared persistent limiter respects
-`Retry-After` and Groq's numerical rate-limit headers, with exponential backoff
-and at most **3 attempts** by default. Daily exhaustion and citation errors stop
-without retry; network retries are opt-in. Token reservations are estimates,
-corrected using actual usage when provided; they cannot guarantee no 429 from
-shared organization quotas. Cached successes never consume a new API attempt.
-Pinned v1/v2 caches remain reusable without rewriting responses or old journals.
-See [rate limiting and timing boundaries](docs/RATE_LIMITING.md).
+New responses, journals, pacing state and blank review grids are under ignored
+`results/generation/gemini/`. Previous-provider results stay archived unchanged
+and are **never reused as Gemini output**. Cache identities bind provider, model,
+prompt version, generation parameters, SDK, code, configuration and data hashes.
+Only verified Gemini successes are resumed. No scores or answers are fabricated.
 
-Immutable response records and separate live/preview journals live under ignored
-`results/generation/`. They preserve sources/citations, model/parameters, timings,
-and token usage when available. Secrets and HTTP authentication headers are never
-saved. Retrieval time includes initial local loading and query encoding; it is
-not FAISS-only time. Cache validation happens before model loading or API calls.
+`configs/generation_rate_limits.json` defines **local conservative budgets**,
+not verified account quotas: 5 RPM, 10,000 input TPM, 20 attempts/day and 13 s
+minimum pacing; no assumed token/day limit. Confirm actual project limits in
+[AI Studio](https://aistudio.google.com/rate-limit) and adjust these budgets.
+HTTP 429 uses `Retry-After` / `google.rpc.RetryInfo`, exponential backoff and up to
+3 attempts. Daily or zero-entitlement quotas stop immediately; unknown 429 stays
+unknown. Network retries are disabled by default. Input-token reservations are
+estimates, replaced by measured prompt usage when available. Timing separates
+active API attempts from waiting; cached reads consume no API request.
 
-`configs/generation_review.json` documents five human-only criteria on a 0–2
-scale (2 is favorable): correction, faithfulness, hallucinations, relevance and
-citations. The 20-row `human_review.csv` template contains **blank scores**;
-reviewers must record the exact response path/hash, their name, date and comments.
-No automatic semantic grading or generated-answer evaluation has been performed.
-
-The existing manual test response is preserved; its different question is not
-silently matched to a reference question. **No real API call was made for the
-citation fix.** A local dry-run reused Q01/Q02 and prepared Q03 with E5 offline.
-All **142 project tests passed**, including offline generation and rate-limit tests
-with synthetic retrieval/Groq and network access blocked. The notebook only reads saved results and review
-files, has no automatic retrieval/API cell and remains unexecuted.
+The SDK was installed in the local environment for this migration. All **149
+project tests passed**, including mocked SDK requests, credentials, citations,
+quotas, cache and batch recovery. No real Gemini call has been made. The notebook
+only reads saved Gemini results, has no automatic API/retrieval cell and remains
+unexecuted. Human scores remain blank. Corpus, embeddings, indexes and previous
+retrieval evaluations are unchanged.
 
 ```powershell
 $env:PYTHONUTF8 = '1'
-# Local E5 retrieval only; never calls Groq.
+# Safe preview: local retrieval only, no LLM API.
 .\.venv\Scripts\python.exe -m src.generation_batch --dry-run --limit 20 --resume
-# Set the environment variable with masked input if not already configured.
-$env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Cle Groq' -AsSecureString)).Password
-# Explicitly allow real calls; use --limit 1 for a first manual reference test.
+# User-triggered first reference answer, after configuring .env and checking Free Tier.
+.\.venv\Scripts\python.exe -m src.generation_batch --live --limit 1 --resume
+# User-triggered sequential lot; verified Gemini answers are reused.
 .\.venv\Scripts\python.exe -m src.generation_batch --live --limit 20 --resume
-# Offline tests only.
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_generation*.py' -v
+# Unit tests without real API requests.
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
 ```
 
-See the [batch and review protocol](docs/GENERATION_BATCH.md) and
-[single-question generation guide](docs/GENERATION_GUIDE.md). No corpus embeddings,
-indexes, frozen annotations or previous experimental results are modified.
+`--limit N` selects the first N questions, including cached answers. `--resume`
+is required for an existing journal. Use a single batch process at a time.
+See [generation](docs/GENERATION_GUIDE.md), [batch/review](docs/GENERATION_BATCH.md)
+and [rate limiting](docs/RATE_LIMITING.md).
 
 A reproducible academic benchmark comparing **four chunking techniques** and
 **three embedding models** to evaluate retrieval quality with FAISS.
