@@ -1,4 +1,4 @@
-"""Phase 8.1: local E5/S3 retrieval and opt-in Groq generation; no batch evaluation."""
+"""Local E5/S3 retrieval and opt-in Gemini Developer API generation (Free Tier)."""
 
 import argparse
 from copy import deepcopy
@@ -15,34 +15,33 @@ import tempfile
 from time import perf_counter
 
 from src.rate_limiting import RateLimitFailure, classify_error, get_rate_limiter
+from src.environment import PLACEHOLDER, load_environment
 
 
 ROOT = Path(__file__).resolve().parents[1]
 INSUFFICIENT = "Le contexte fourni est insuffisant pour répondre à cette question."
-PARAMETERS = ("temperature", "top_p", "max_completion_tokens", "reasoning_effort")
-# Audited v1 implementation: only this exact predecessor may supply cached answers.
-PREVIOUS_GENERATION_SHA256 = "c50d977eee26fccbca6eceaa602757174169efb21c47bcc8c7c0780426ff5a68"
-PREVIOUS_V2_SHA256 = "e4e85631f2217570e6e21f6b78f82c70222f2c30a9212738f0b034aacd76f331"
+PARAMETERS = ("temperature", "top_p", "max_output_tokens")
 ERRORS = {
     "configuration": "Configuration de génération invalide.",
     "secret": "Contenu refusé : une valeur confidentielle serait exposée.",
     "question": "La question doit être un texte non vide.",
     "context": "Les passages récupérés sont invalides.",
-    "missing_key": "GROQ_API_KEY est absente. Définissez-la dans l’environnement pour --live.",
-    "authentication": "Authentification Groq refusée ; vérifiez la variable GROQ_API_KEY et les droits du compte.",
-    "quota": "Quota ou limite de débit Groq atteint. Aucun nouvel essai automatique n’a été lancé.",
-    "timeout": "Délai Groq dépassé ; consultez la politique de reprise réseau.",
-    "api": "Appel Groq échoué. Vérifiez le réseau, le modèle et les paramètres ; aucun détail HTTP n’est enregistré.",
-    "response": "Réponse Groq vide, incomplète ou de format inattendu ; elle n’est pas sauvegardée.",
+    "missing_key": "GEMINI_API_KEY est absente. Renseignez .env ou l’environnement pour --live.",
+    "authentication": "Authentification Gemini refusée ; vérifiez GEMINI_API_KEY et les droits du projet.",
+    "timeout": "Délai Gemini dépassé ; consultez la politique de reprise réseau.",
+    "api": "Appel Gemini échoué ; aucun détail HTTP n’est enregistré.",
+    "sdk": "Le SDK google-genai requis est indisponible ; installez les dépendances déclarées.",
+    "response": "Réponse Gemini bloquée, vide, incomplète ou inattendue ; elle n’est pas sauvegardée.",
     "citations": "La réponse ne cite pas les passages disponibles ou contient une citation inconnue ; elle n’est pas sauvegardée.",
     "cache": "Sauvegarde incompatible ou corrompue ; aucune régénération automatique n’est effectuée.",
     "output": "Le fichier de sortie existe avec un contenu différent ou son extension n’est pas .json.",
     "local": "Échec local de préparation ou de sauvegarde. Aucun détail confidentiel n’est affiché.",
-    "rate_limit_rpm": "Limite Groq de requêtes par minute atteinte ; tentatives bornées terminées.",
-    "rate_limit_tpm": "Limite Groq de tokens par minute atteinte ; tentatives bornées terminées.",
-    "rate_limit_unknown": "Limite Groq atteinte ; type non communiqué et tentatives bornées terminées.",
+    "rate_limit_rpm": "Limite Gemini de requêtes par minute atteinte ; tentatives bornées terminées.",
+    "rate_limit_tpm": "Limite Gemini de tokens entrants par minute atteinte ; tentatives bornées terminées.",
+    "rate_limit_unknown": "Limite Gemini temporaire non précisée ; tentatives bornées terminées.",
     "daily_quota": "Quota journalier atteint ; arrêt sans nouvel essai automatique.",
-    "network": "Échec réseau Groq ; aucun détail HTTP n’est enregistré.",
+    "quota_exhausted": "Quota gratuit indisponible ou épuisé ; arrêt sans nouvel essai automatique.",
+    "network": "Échec réseau Gemini ; aucun détail HTTP n’est enregistré.",
     "rate_limit_wait": "Délai imposé supérieur au budget d’attente ; reprendre ultérieurement.",
     "rate_limit_state": "État du rate limiter invalide ; vérifier le fichier sans le supprimer automatiquement.",
     "token_budget": "Réservation estimée de tokens supérieure au budget minute ; aucun appel lancé.",
@@ -75,26 +74,26 @@ def project_path(value):
 def guard_secret(value):
     """Read only the named credential variable, never return or serialize its value."""
     text = canonical(value).decode("utf-8")
-    key = os.environ.get("GROQ_API_KEY", "")
-    if (key and key in text) or re.search(r"\bgsk_[A-Za-z0-9_-]{8,}", text):
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if (key and key != PLACEHOLDER and key in text) or re.search(r"\bAIza[A-Za-z0-9_-]{20,}", text):
         raise GenerationError("secret")
 
 
 def validate_settings(settings):
     expected = {"schema_version", "retrieval_config", "retrieval_model", "chunking_configuration", "top_k",
-                "provider", "model", *PARAMETERS, "timeout_seconds", "cache_dir", "prompt_version"}
-    if (set(settings) != expected or settings["schema_version"] != 1 or settings["prompt_version"] != 2
+                "provider", "tier", "model", *PARAMETERS, "timeout_seconds", "cache_dir", "prompt_version"}
+    if (set(settings) != expected or settings["schema_version"] != 2 or settings["prompt_version"] != 3
             or settings["retrieval_model"] != "e5" or settings["chunking_configuration"] != "S3"
             or type(settings["top_k"]) is not int or settings["top_k"] != 3
-            or settings["provider"] != "groq" or settings["model"] != "openai/gpt-oss-120b"
-            or settings["reasoning_effort"] not in ("low", "medium", "high")):
+            or settings["provider"] != "gemini" or settings["tier"] != "free"
+            or not isinstance(settings["model"], str) or not re.fullmatch(r"gemini-[a-z0-9.-]+", settings["model"])):
         raise GenerationError("configuration")
     for name, low, high in (("temperature", 0, 2), ("top_p", 0, 1), ("timeout_seconds", 0, 600)):
         value = settings[name]
         if (type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high
                 or (name != "temperature" and value == 0)):
             raise GenerationError("configuration")
-    if type(settings["max_completion_tokens"]) is not int or not 1 <= settings["max_completion_tokens"] <= 4096:
+    if type(settings["max_output_tokens"]) is not int or not 1 <= settings["max_output_tokens"] <= 8192:
         raise GenerationError("configuration")
     if any(not isinstance(settings[name], str) or not settings[name].strip() for name in ("cache_dir", "retrieval_config")):
         raise GenerationError("configuration")
@@ -103,6 +102,7 @@ def validate_settings(settings):
 
 
 def load_settings(path=ROOT / "configs/generation.json"):
+    load_environment()
     return validate_settings(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
@@ -123,9 +123,12 @@ def compute_identity(settings, question):
         **{"index/" + name: index_dir / name for name in ("metadata.json", "chunk_ids.json", "index.faiss")},
         **{"code/" + name: ROOT / "src" / name for name in ("generation.py", "retrieval.py", "embeddings.py")},
         "code/rate_limiting.py": ROOT / "src/rate_limiting.py",
+        "code/environment.py": ROOT / "src/environment.py",
+        "generation_config": ROOT / "configs/generation.json",
     }
-    return {"schema": 1, "question": question, "settings": deepcopy(settings),
-            "groq_sdk_version": version("groq"),
+    return {"schema": 2, "provider": settings["provider"], "model": settings["model"],
+            "question": question, "settings": deepcopy(settings),
+            "sdk_version": version("google-genai"),
             "artifact_sha256": {name: fingerprint(path) for name, path in paths.items()}}
 
 
@@ -203,25 +206,37 @@ def api_error(error):
     return GenerationError(error.code if isinstance(error, RateLimitFailure) else classify_error(error))
 
 
+def make_client(*, api_key, timeout_seconds):
+    """Explicit Developer API/key; no Vertex AI, SDK retries or paid tools."""
+    try:
+        from google import genai
+    except ImportError:
+        raise GenerationError("sdk") from None
+    return genai.Client(api_key=api_key, vertexai=False, http_options={
+        "api_version": "v1beta", "timeout": int(timeout_seconds * 1000),
+        "retry_options": {"attempts": 1}})
+
+
 def complete(settings, messages, sources, client_factory=None):
-    key = os.environ.get("GROQ_API_KEY", "")
-    if not key.strip():
+    load_environment()
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key or key == PLACEHOLDER:
         raise GenerationError("missing_key")
     client = None
     try:
-        if client_factory is None:
-            from groq import Groq
-            client_factory = Groq
-        client = client_factory(api_key=key, base_url="https://api.groq.com",
-                                timeout=settings["timeout_seconds"], max_retries=0)
+        client = (client_factory or make_client)(api_key=key, timeout_seconds=settings["timeout_seconds"])
         limiter = get_rate_limiter(project_path(settings["cache_dir"]))
-        # Approximation only: UTF-8 bytes/3 plus framing allowance and maximum completion.
-        reservation = math.ceil(len(canonical(messages)) / 3) + 256 + settings["max_completion_tokens"]
-        raw, timing = limiter.call(
-            lambda: client.with_raw_response.chat.completions.create(
-                model=settings["model"], messages=messages,
-                **{name: settings[name] for name in PARAMETERS}, stream=False, n=1, store=False), reservation)
-        seconds = timing["api_seconds"]
+        # Gemini TPM counts input; this is an estimate, not a tokenizer measurement.
+        reservation = math.ceil(len(canonical(messages)) / 3) + 256
+        response, timing = limiter.call(
+            lambda: client.models.generate_content(
+                model=settings["model"], contents=messages[1]["content"], config={
+                    "system_instruction": messages[0]["content"],
+                    **{name: settings[name] for name in PARAMETERS},
+                    "candidate_count": 1, "response_mime_type": "text/plain",
+                    "tools": [], "automatic_function_calling": {"disable": True}}), reservation)
+    except GenerationError:
+        raise
     except Exception as error:
         raise api_error(error) from None
     finally:
@@ -231,31 +246,38 @@ def complete(settings, messages, sources, client_factory=None):
             except Exception:
                 pass
     try:
-        response = raw.parse()
-        total_tokens = getattr(getattr(response, "usage", None), "total_tokens", None)
-        # Even a citation-invalid answer consumed tokens. Account before validating content.
-        limiter.update_usage(timing["request_id"], total_tokens)
-        choice = response.choices[0]
-        answer = choice.message.content
-        if not isinstance(answer, str) or not answer.strip() or choice.finish_reason != "stop":
+        metadata = getattr(response, "usage_metadata", None)
+        limiter.update_usage(timing["request_id"], getattr(metadata, "prompt_token_count", None))
+        candidates = response.candidates
+        block = getattr(getattr(response, "prompt_feedback", None), "block_reason", None)
+        if block not in (None, "BLOCK_REASON_UNSPECIFIED") or len(candidates) != 1:
+            raise GenerationError("response")
+        candidate = candidates[0]
+        if candidate.finish_reason != "STOP":
+            raise GenerationError("response")
+        parts = candidate.content.parts
+        answer = "".join(part.text or "" for part in parts if not getattr(part, "thought", False))
+        if not answer.strip():
             raise GenerationError("response")
         answer = answer.strip()
         guard_secret(answer)
         cited = citation_ids(answer, sources)
         usage = {}
-        for name in ("prompt_tokens", "completion_tokens", "total_tokens"):
-            value = getattr(getattr(response, "usage", None), name, None)
+        for name, attribute in (("prompt_tokens", "prompt_token_count"),
+                                ("completion_tokens", "candidates_token_count"),
+                                ("total_tokens", "total_token_count"), ("thought_tokens", "thoughts_token_count")):
+            value = getattr(metadata, attribute, None)
             if type(value) is int and value >= 0:
                 usage[name] = value
-        returned_model = response.model
-        if not isinstance(returned_model, str):
+        returned_model = getattr(response, "model_version", None)
+        if returned_model is not None and not isinstance(returned_model, str):
             raise GenerationError("response")
         guard_secret({"model": returned_model, "usage": usage})
         return {"answer": answer, "cited_source_ids": cited, "model_returned": returned_model,
-                "generation_seconds": seconds, "usage": usage or None,
+                "generation_seconds": timing["api_seconds"], "usage": usage or None,
                 "rate_limit": {"attempts": timing["attempts"], "wait_seconds": timing["wait_seconds"],
                                "policy": deepcopy(limiter.policy)},
-                "finish_reason": "stop", "status": "insufficient_context" if answer == INSUFFICIENT else "generated"}
+                "finish_reason": "STOP", "status": "insufficient_context" if answer == INSUFFICIENT else "generated"}
     except GenerationError:
         raise
     except Exception:
@@ -290,7 +312,9 @@ def load_record(path, identity):
         record = json.loads(Path(path).read_text(encoding="utf-8"))
         guard_secret(record)
         body = {key: value for key, value in record.items() if key != "record_sha256"}
-        if (record["identity"] != identity or record["record_sha256"] != sha256(canonical(body)).hexdigest()
+        if (identity.get("provider") != "gemini" or record.get("provider") != "gemini"
+                or record.get("model_requested") != identity["settings"]["model"]
+                or record["identity"] != identity or record["record_sha256"] != sha256(canonical(body)).hexdigest()
                 or record["mode"] != "live" or record["status"] not in ("generated", "insufficient_context")):
             raise GenerationError("cache")
         if citation_ids(record["answer"], record["sources"]) != record["cited_source_ids"]:
@@ -301,33 +325,6 @@ def load_record(path, identity):
     except Exception:
         raise GenerationError("cache") from None
 
-
-def compatible_identities(identity):
-    """Exact current identity, plus the audited prompt-v1/v2 predecessors.
-
-    Nothing else may differ: question, settings, SDK, retrieval code/data/index.
-    Cached records retain their original identity, messages and content hash.
-    """
-    identities = [identity]
-    if (identity.get("schema") == 1 and identity.get("settings", {}).get("prompt_version") == 2
-            and "code/generation.py" in identity.get("artifact_sha256", {})):
-        for code_hash, prompt_version in ((PREVIOUS_V2_SHA256, 2), (PREVIOUS_GENERATION_SHA256, 1)):
-            previous = deepcopy(identity)
-            previous["settings"]["prompt_version"] = prompt_version
-            previous["artifact_sha256"]["code/generation.py"] = code_hash
-            previous["artifact_sha256"].pop("code/rate_limiting.py", None)
-            previous["artifact_sha256"].pop("rate_limit_config", None)
-            identities.append(previous)
-    return identities
-
-
-def load_compatible_record(path, identity):
-    """Validate original provenance; never relabel a previous-prompt response as v2."""
-    for candidate in compatible_identities(identity):
-        expected_name = sha256(canonical(candidate)).hexdigest() + ".response.json"
-        if Path(path).name == expected_name:
-            return load_record(path, candidate)
-    raise GenerationError("cache")
 
 
 class Generator:
@@ -352,16 +349,11 @@ class Generator:
         identifier = sha256(canonical(identity)).hexdigest()
         directory = project_path(self.settings["cache_dir"])
         path = directory / (identifier + ".response.json")
-        for candidate in compatible_identities(identity):
-            cached_path = directory / (sha256(canonical(candidate)).hexdigest() + ".response.json")
-            if cached_path.exists():
-                record = load_compatible_record(cached_path, identity)
-                if output is not None:
-                    save_record(output, record)
-                return {"record": record, "reused": True, "cache_path": str(cached_path),
-                        "cache_compatibility": "previous_implementation" if candidate != identity else "current",
-                        "reused_previous_prompt": candidate.get("settings", {}).get("prompt_version") !=
-                        identity.get("settings", {}).get("prompt_version")}
+        if path.exists():
+            record = load_record(path, identity)
+            if output is not None:
+                save_record(output, record)
+            return {"record": record, "reused": True, "cache_path": str(path)}
         if output is not None and Path(output).exists():
             raise GenerationError("output")
         start = perf_counter()
@@ -370,9 +362,9 @@ class Generator:
         sources = prepare_sources(self.retriever.search(question, k=3))
         retrieval_seconds = perf_counter() - start
         messages = build_messages(question, sources)
-        record = {"schema_version": 1, "identity": identity, "question": question,
+        record = {"schema_version": 2, "identity": identity, "question": question,
                   "created_at": datetime.now(timezone.utc).isoformat(), "mode": "live" if live else "preview",
-                  "provider": "groq", "model_requested": self.settings["model"],
+                  "provider": self.settings["provider"], "model_requested": self.settings["model"],
                   "parameters": {name: self.settings[name] for name in PARAMETERS},
                   "sources": sources, "messages": messages, "answer": None, "cited_source_ids": [],
                   "retrieval_seconds": retrieval_seconds, "generation_seconds": None,
@@ -395,14 +387,14 @@ class Generator:
 class SafeArgumentParser(argparse.ArgumentParser):
     def error(self, message):
         # argparse's default error echoes unknown arguments, potentially a pasted credential.
-        self.exit(2, "Arguments invalides. Utilisez --help ; la clé se lit uniquement dans GROQ_API_KEY.\n")
+        self.exit(2, "Arguments invalides. Utilisez --help ; la clé se lit uniquement dans GEMINI_API_KEY.\n")
 
 
 def main(argv=None):
     parser = SafeArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "configs/generation.json")
     parser.add_argument("--question", required=True)
-    parser.add_argument("--live", action="store_true", help="Autoriser un appel Groq si aucune réponse compatible n’est sauvegardée.")
+    parser.add_argument("--live", action="store_true", help="Autoriser un appel Gemini si aucune réponse compatible n’est sauvegardée.")
     parser.add_argument("--show-passages", action="store_true", help="Afficher les textes complets des trois passages.")
     parser.add_argument("--output", type=Path, help="Exporter en JSON sans écraser un fichier différent.")
     args = parser.parse_args(argv)
@@ -419,7 +411,7 @@ def main(argv=None):
         guard_secret(display)
         print(json.dumps(display, ensure_ascii=False, indent=2))
         if record["status"] == "preview":
-            print("Prévisualisation uniquement : aucun appel Groq. Ajouter --live pour autoriser la génération.")
+            print("Prévisualisation uniquement : aucun appel Gemini. Ajouter --live pour autoriser la génération.")
         return 0
     except GenerationError as error:
         print("Erreur : " + ERRORS[error.code], file=sys.stderr)

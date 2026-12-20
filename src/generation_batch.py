@@ -1,4 +1,4 @@
-"""Sequential, resumable reference-question generation; Groq is opt-in only."""
+"""Sequential, resumable reference-question generation; Gemini is opt-in only."""
 
 from collections import Counter
 import csv
@@ -13,7 +13,7 @@ import tempfile
 
 from src.generation import (
     ROOT, ERRORS, GenerationError, Generator, SafeArgumentParser, canonical,
-    compute_identity, guard_secret, load_compatible_record, load_settings, project_path,
+    compute_identity, guard_secret, load_record, load_settings, project_path,
 )
 
 DIMENSIONS = ("correction", "faithfulness", "hallucinations", "pertinence", "citations")
@@ -114,7 +114,7 @@ def prepare_review(path, questions):
 def prepare_files(directory=None):
     """Prepare human-only files without retrieval, model loading or any API client."""
     questions, questions_sha = load_questions()
-    directory = Path(directory) if directory is not None else ROOT / "results/generation"
+    directory = Path(directory) if directory is not None else ROOT / "results/generation/gemini"
     prepare_review(directory / "human_review.csv", questions)
     plan = {"schema_version": 1, "status": "prepared_not_executed",
             "questions_sha256": questions_sha, "question_ids": [q["id"] for q in questions],
@@ -198,8 +198,6 @@ def run_batch(settings, *, live=False, limit=20, resume=False, generator=None):
                 "question": question["question"], "status": record["status"],
                 "response_file": response_path, "response_sha256": record["record_sha256"],
                 "reused": result["reused"],
-                "reused_previous_prompt": result.get("reused_previous_prompt", False),
-                "cache_compatibility": result.get("cache_compatibility", "current"),
                 "response_prompt_version": record["identity"].get("settings", {}).get("prompt_version"),
                 "api_called_now": live and not result["reused"] and record["api_called"],
                 "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -224,7 +222,7 @@ def run_batch(settings, *, live=False, limit=20, resume=False, generator=None):
 
 
 def load_saved_results(settings):
-    """Notebook reader: validate current live records; never retrieve or call Groq."""
+    """Notebook reader: validate current live records; never retrieve or call Gemini."""
     questions, questions_sha = load_questions()
     identity = batch_identity(settings, questions, questions_sha)
     path = batch_directory(settings, identity) / "live.json"
@@ -242,7 +240,7 @@ def load_saved_results(settings):
         if entry["status"] == "error":
             rows.append({"question_id": identifier, "status": "error", "error_code": entry["error_code"]})
             continue
-        record = load_compatible_record(entry["response_file"], compute_identity(settings, question["question"]))
+        record = load_record(entry["response_file"], compute_identity(settings, question["question"]))
         if record["record_sha256"] != entry["response_sha256"] or record["question"] != question["question"]:
             raise BatchError("journal")
         rows.append({"question_id": identifier, "category": question["category"],
@@ -254,8 +252,8 @@ def main(argv=None):
     parser = SafeArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "configs/generation.json")
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--dry-run", action="store_true", help="Préparer les contextes locaux sans Groq.")
-    mode.add_argument("--live", action="store_true", help="Autoriser explicitement les appels Groq.")
+    mode.add_argument("--dry-run", action="store_true", help="Préparer les contextes locaux sans Gemini.")
+    mode.add_argument("--live", action="store_true", help="Autoriser explicitement les appels Gemini.")
     parser.add_argument("--limit", type=int, default=20, help="Premières N questions, caches inclus (1–20).")
     parser.add_argument("--resume", action="store_true", help="Reprendre le lot, réutiliser les réponses vérifiées.")
     args = parser.parse_args(argv)
