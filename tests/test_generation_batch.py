@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from src import generation_batch as batch
+from src.rate_limiting import RateLimiter, load_policy
 from src.generation import (Generator, GenerationError, ROOT, canonical, compatible_identities,
                             load_compatible_record, load_settings, save_record)
 
@@ -55,6 +56,16 @@ class BatchTests(unittest.TestCase):
                                      finish_reason="stop")],
             model=self.settings["model"], usage=SimpleNamespace(prompt_tokens=12, completion_tokens=8, total_tokens=20))
         self.factory = Mock(return_value=self.client)
+        def raw_create(**kwargs):
+            response = self.client.chat.completions.create(**kwargs)
+            return SimpleNamespace(headers={}, parse=lambda: response)
+        self.client.with_raw_response.chat.completions.create.side_effect = raw_create
+        self.limiter = Mock(policy={})
+        self.limiter.call.side_effect = lambda operation, tokens: (operation(), {
+            "api_seconds": 0.01, "attempts": 1, "wait_seconds": 0, "request_id": "test"})
+        limiter_patch = patch("src.generation.get_rate_limiter", return_value=self.limiter)
+        limiter_patch.start()
+        self.addCleanup(limiter_patch.stop)
         self.engine = Generator(self.settings, client_factory=self.factory)
 
     def run_batch(self, **kwargs):
@@ -146,6 +157,63 @@ class BatchTests(unittest.TestCase):
         self.run_batch(live=True, limit=1, resume=True)
         self.assertEqual(self.factory.call_count, 1)
 
+    def test_shared_real_limiter_retries_429_then_resume_preserves_answers(self):
+        clock = [1_000_000.0]
+        def sleep(seconds):
+            clock[0] += seconds
+        limiter = RateLimiter(self.directory / "rate_limit_state.json", load_policy(),
+                              clock=lambda: clock[0], sleep=sleep)
+        error = RuntimeError(self.secret)
+        error.status_code = 429
+        error.body = {"error": {"message": "Tokens per minute (TPM) exceeded"}}
+        error.response = SimpleNamespace(headers={"retry-after": "45", "Authorization": self.secret})
+        response = self.client.chat.completions.create.return_value
+        self.client.chat.completions.create.side_effect = [error, response, response, response]
+        with patch("src.generation.get_rate_limiter", return_value=limiter):
+            result = self.run_batch(live=True, limit=3)
+            self.assertEqual(result["status"], "completed")
+            records = batch.load_saved_results(self.settings)
+            self.assertEqual(records[0]["record"]["rate_limit"]["attempts"], 2)
+            self.assertEqual(records[0]["record"]["rate_limit"]["wait_seconds"], 60)
+            self.assertEqual(self.client.chat.completions.create.call_count, 4)
+            files = {p: p.read_bytes() for p in self.directory.glob("*.response.json")}
+            self.assertEqual(len(files), 3)
+            state = limiter.path.read_bytes()
+            self.run_batch(live=True, limit=3, resume=True)
+            self.assertEqual(self.client.chat.completions.create.call_count, 4)
+            self.assertEqual(limiter.path.read_bytes(), state)
+            for path, content in files.items():
+                self.assertEqual(path.read_bytes(), content)
+            self.assertNotIn(self.secret, limiter.path.read_text(encoding="utf-8"))
+
+    def test_installed_groq_sdk_raw_response_with_offline_transport(self):
+        import httpx
+        from groq import Groq
+
+        clock = [1_000_000.0]
+        def sleep(seconds):
+            clock[0] += seconds
+        limiter = RateLimiter(self.directory / "rate_limit_state.json", load_policy(),
+                              clock=lambda: clock[0], sleep=sleep)
+        requests = []
+        def transport(request):
+            requests.append(request)
+            return httpx.Response(200, headers={"x-ratelimit-remaining-tokens": "0",
+                                                "x-ratelimit-reset-tokens": "45s"}, json={
+                "id": "synthetic-test", "object": "chat.completion", "created": 1,
+                "model": self.settings["model"], "choices": [{"index": 0, "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": "Réponse synthétique. [S1]"}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20}})
+        def factory(**kwargs):
+            return Groq(http_client=httpx.Client(transport=httpx.MockTransport(transport)), **kwargs)
+        engine = Generator(self.settings, client_factory=factory)
+        with patch("src.generation.get_rate_limiter", return_value=limiter):
+            first = engine.run("Question de test SDK 1 ?", live=True)
+            second = engine.run("Question de test SDK 2 ?", live=True)
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(first["record"]["usage"]["total_tokens"], 20)
+        self.assertEqual(second["record"]["rate_limit"]["wait_seconds"], 45)
+
     def test_previous_prompt_cache_reused_without_relabel_or_api_in_batch(self):
         identity = lambda s, q: {"schema": 1, "question": q, "settings": deepcopy(s),
                                 "groq_sdk_version": "test", "artifact_sha256": {
@@ -155,7 +223,7 @@ class BatchTests(unittest.TestCase):
             generated = self.engine.run(self.questions[0]["question"], live=True)
             record = deepcopy(generated["record"])
             current = record["identity"]
-            record["identity"] = compatible_identities(current)[1]
+            record["identity"] = compatible_identities(current)[-1]
             record["messages"][0]["content"] = "Synthetic previous prompt fixture."
             record.pop("record_sha256")
             record["record_sha256"] = sha256(canonical(record)).hexdigest()
@@ -228,7 +296,7 @@ class BatchTests(unittest.TestCase):
         self.client.chat.completions.create.side_effect = [normal, quota]
         result = self.run_batch(live=True, limit=3)
         self.assertEqual(result["status"], "blocked")
-        self.assertEqual(result["error_code"], "quota")
+        self.assertEqual(result["error_code"], "rate_limit_unknown")
         self.assertEqual(self.factory.call_count, 2)
         self.assertEqual(len(list(self.directory.glob("*.response.json"))), 1)
         self.assertNotIn(self.secret, Path(result["journal"]).read_text(encoding="utf-8"))

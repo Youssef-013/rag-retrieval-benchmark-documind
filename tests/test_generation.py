@@ -61,6 +61,16 @@ class GenerationTests(unittest.TestCase):
         )
         self.client = Mock()
         self.client.chat.completions.create.return_value = self.response
+        def raw_create(**kwargs):
+            response = self.client.chat.completions.create(**kwargs)
+            return SimpleNamespace(headers=getattr(response, "headers", {}), parse=lambda: response)
+        self.client.with_raw_response.chat.completions.create.side_effect = raw_create
+        self.limiter = Mock(policy={})
+        self.limiter.call.side_effect = lambda operation, tokens: (operation(), {
+            "api_seconds": 0.01, "attempts": 1, "wait_seconds": 0, "request_id": "test"})
+        limiter_patch = patch("src.generation.get_rate_limiter", return_value=self.limiter)
+        limiter_patch.start()
+        self.addCleanup(limiter_patch.stop)
         self.factory = Mock(return_value=self.client)
         self.generator = Generator(self.settings, client_factory=self.factory)
 
@@ -232,7 +242,7 @@ class GenerationTests(unittest.TestCase):
         self.assertIsNone(record["usage"])
 
     def test_api_errors_quotas_timeout_never_echo_raw_error_or_headers(self):
-        for status, code in ((401, "authentication"), (403, "authentication"), (429, "quota"), (500, "api")):
+        for status, code in ((401, "authentication"), (403, "authentication"), (429, "rate_limit_unknown"), (500, "api")):
             error = RuntimeError("Authorization: Bearer " + self.secret)
             error.status_code = status
             self.client.chat.completions.create.side_effect = error
