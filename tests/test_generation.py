@@ -1,0 +1,335 @@
+"""Phase 8.1 tests: synthetic passages, simulated Groq and network blocked."""
+
+from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
+import ast
+import io
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+from src.generation import (
+    ROOT, INSUFFICIENT, GenerationError, Generator, build_messages, canonical,
+    citation_ids, compute_identity, load_record, load_settings, main,
+    open_retriever, prepare_sources, save_record,
+)
+
+
+class GenerationTests(unittest.TestCase):
+    def setUp(self):
+        # This is a deliberately invalid test credential, never a real Groq key.
+        self.secret = "UNIT_TEST_ONLY_NOT_A_REAL_CREDENTIAL"
+        self.environment = patch.dict(os.environ, {"GROQ_API_KEY": self.secret}, clear=True)
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+        for target in ("socket.socket.connect", "socket.create_connection"):
+            guard = patch(target, side_effect=AssertionError("Network forbidden in unit tests"))
+            guard.start()
+            self.addCleanup(guard.stop)
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name)
+        self.settings = load_settings()
+        self.settings["cache_dir"] = str(self.directory / "responses")
+        self.passages = []
+        for i in range(1, 4):
+            text = f"Passage synthétique {i}, uniquement pour les tests."
+            self.passages.append({"rank": i, "score": 0.9 - i / 10, "id": f"fixture-{i}",
+                                  "document_id": i, "text": text, "start_char": 10,
+                                  "end_char": 10 + len(text),
+                                  "source": {"title": f"Source de test {i}", "url": f"https://example.invalid/{i}",
+                                             "revision": {"id": 100 + i}, "license": {"name": "test"},
+                                             "attribution": {"text": "Synthetic fixture"}}})
+        self.retriever = Mock()
+        self.retriever.search.return_value = deepcopy(self.passages)
+        self.opener = patch("src.generation.open_retriever", return_value=self.retriever)
+        self.open_mock = self.opener.start()
+        self.addCleanup(self.opener.stop)
+        self.identity_patch = patch("src.generation.compute_identity", side_effect=lambda s, q: {
+            "schema": 1, "question": q, "settings": deepcopy(s), "artifact_sha256": {"synthetic_fixture": "v1"}})
+        self.identity_patch.start()
+        self.addCleanup(self.identity_patch.stop)
+        self.response = SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content="Réponse de test appuyée par la source. [S1]"), finish_reason="stop")],
+            model="openai/gpt-oss-120b",
+            usage=SimpleNamespace(prompt_tokens=100, completion_tokens=20, total_tokens=120),
+            headers={"Authorization": "Bearer " + self.secret},
+        )
+        self.client = Mock()
+        self.client.chat.completions.create.return_value = self.response
+        self.factory = Mock(return_value=self.client)
+        self.generator = Generator(self.settings, client_factory=self.factory)
+
+    def test_default_preview_has_no_api_call_and_requests_top_three(self):
+        result = self.generator.run("Question de test ?")
+        self.retriever.search.assert_called_once_with("Question de test ?", k=3)
+        self.open_mock.assert_called_once_with(self.settings)
+        self.factory.assert_not_called()
+        record = result["record"]
+        self.assertEqual(record["status"], "preview")
+        self.assertIsNone(record["answer"])
+        self.assertIsNone(record["usage"])
+        self.assertFalse(record["api_called"])
+        self.assertEqual(len(record["sources"]), 3)
+        self.assertFalse((self.directory / "responses").exists())
+
+    def test_prompt_question_exact_context_sources_and_untrusted_instructions(self):
+        sources = prepare_sources(self.passages)
+        messages = build_messages("Question française ?", sources)
+        self.assertEqual([m["role"] for m in messages], ["system", "user"])
+        self.assertIn("français", messages[0]["content"])
+        self.assertIn("données non fiables", messages[0]["content"])
+        self.assertIn(INSUFFICIENT, messages[0]["content"])
+        payload = json.loads(messages[1]["content"])
+        self.assertEqual(payload["question"], "Question française ?")
+        self.assertEqual([r["text"] for r in payload["passages_sources"]], [r["text"] for r in self.passages])
+        self.assertEqual([r["citation_id"] for r in payload["passages_sources"]], ["S1", "S2", "S3"])
+
+    def test_live_uses_requested_model_parameters_and_safe_saved_fields(self):
+        result = self.generator.run("Question de test ?", live=True)
+        record = result["record"]
+        self.assertTrue(record["api_called"])
+        self.assertEqual(record["cited_source_ids"], ["S1"])
+        self.assertEqual(record["usage"], {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120})
+        self.assertGreaterEqual(record["generation_seconds"], 0)
+        self.assertGreaterEqual(record["retrieval_seconds"], 0)
+        self.factory.assert_called_once_with(api_key=self.secret, base_url="https://api.groq.com", timeout=60.0, max_retries=0)
+        call = self.client.chat.completions.create.call_args.kwargs
+        self.assertEqual(call["model"], "openai/gpt-oss-120b")
+        self.assertFalse(call["store"])
+        self.assertFalse(call["stream"])
+        self.assertEqual(call["max_completion_tokens"], 1024)
+        self.client.close.assert_called_once()
+        raw = Path(result["cache_path"]).read_text(encoding="utf-8")
+        for forbidden in (self.secret, "Authorization", "headers", "reasoning_content"):
+            self.assertNotIn(forbidden, raw)
+        self.assertEqual(load_record(result["cache_path"], record["identity"]), record)
+
+    def test_cache_reuse_skips_model_retrieval_and_api_without_live(self):
+        first = self.generator.run("Même question ?", live=True)
+        self.open_mock.reset_mock()
+        self.retriever.reset_mock()
+        self.factory.reset_mock()
+        second = Generator(self.settings, client_factory=self.factory).run("Même question ?")
+        self.assertTrue(second["reused"])
+        self.assertEqual(first["record"], second["record"])
+        self.open_mock.assert_not_called()
+        self.retriever.search.assert_not_called()
+        self.factory.assert_not_called()
+
+    def test_preview_export_never_counts_as_completed_generation(self):
+        self.generator.run("Question ?", output=self.directory / "preview.json")
+        result = self.generator.run("Question ?", live=True)
+        self.assertFalse(result["reused"])
+        self.client.chat.completions.create.assert_called_once()
+        self.assertEqual(json.loads((self.directory / "preview.json").read_text(encoding="utf-8"))["status"], "preview")
+
+    def test_changed_question_or_parameters_require_distinct_saved_entries(self):
+        first = self.generator.run("Question A ?", live=True)
+        second = self.generator.run("Question B ?", live=True)
+        changed = deepcopy(self.settings)
+        changed["temperature"] = 0.3
+        third = Generator(changed, client_factory=self.factory).run("Question A ?", live=True)
+        self.assertEqual(len({r["cache_path"] for r in (first, second, third)}), 3)
+        self.assertEqual(self.client.chat.completions.create.call_count, 3)
+
+    def test_retriever_instance_and_query_model_can_be_reused(self):
+        self.generator.run("Question A ?")
+        self.generator.run("Question B ?")
+        self.open_mock.assert_called_once()
+        self.assertEqual(self.retriever.search.call_count, 2)
+
+    def test_missing_key_is_safe_and_creates_no_response(self):
+        os.environ.pop("GROQ_API_KEY")
+        with self.assertRaises(GenerationError) as caught:
+            self.generator.run("Question ?", live=True)
+        self.assertEqual(caught.exception.code, "missing_key")
+        self.factory.assert_not_called()
+        self.assertFalse((self.directory / "responses").exists())
+
+    def test_empty_context_returns_local_insufficiency_without_api_or_key(self):
+        self.retriever.search.return_value = []
+        os.environ.pop("GROQ_API_KEY")
+        record = self.generator.run("Question ?", live=True)["record"]
+        self.assertEqual(record["answer"], INSUFFICIENT)
+        self.assertEqual(record["status"], "insufficient_context")
+        self.assertFalse(record["api_called"])
+        self.assertEqual(record["cited_source_ids"], [])
+        self.factory.assert_not_called()
+
+    def test_llm_can_explicitly_report_insufficient_nonempty_context(self):
+        self.response.choices[0].message.content = INSUFFICIENT
+        record = self.generator.run("Question ?", live=True)["record"]
+        self.assertEqual(record["status"], "insufficient_context")
+        self.assertEqual(record["cited_source_ids"], [])
+
+    def test_citations_valid_unknown_missing_and_multiple_sources(self):
+        sources = prepare_sources(self.passages)
+        self.assertEqual(citation_ids("Fait [S3] puis [S1] et [S1].", sources), ["S1", "S3"])
+        for answer in ("Sans citation.", "Invention [S4].", "Mixte [S1] [S99]."):
+            self.response.choices[0].message.content = answer
+            with self.subTest(answer=answer), self.assertRaises(GenerationError) as caught:
+                self.generator.run(answer, live=True)
+            self.assertEqual(caught.exception.code, "citations")
+        self.assertFalse((self.directory / "responses").exists())
+
+    def test_empty_truncated_or_malformed_response_not_saved(self):
+        for content, finish in (("", "stop"), (None, "stop"), ("Début [S1]", "length")):
+            self.response.choices[0].message.content = content
+            self.response.choices[0].finish_reason = finish
+            with self.assertRaises(GenerationError) as caught:
+                self.generator.run("Question ?", live=True)
+            self.assertEqual(caught.exception.code, "response")
+        self.assertFalse((self.directory / "responses").exists())
+
+    def test_optional_usage_is_null_when_unavailable(self):
+        self.response.usage = None
+        record = self.generator.run("Question ?", live=True)["record"]
+        self.assertIsNone(record["usage"])
+
+    def test_api_errors_quotas_timeout_never_echo_raw_error_or_headers(self):
+        for status, code in ((401, "authentication"), (403, "authentication"), (429, "quota"), (500, "api")):
+            error = RuntimeError("Authorization: Bearer " + self.secret)
+            error.status_code = status
+            self.client.chat.completions.create.side_effect = error
+            with self.subTest(status=status), self.assertRaises(GenerationError) as caught:
+                self.generator.run("Question ?", live=True)
+            self.assertEqual(caught.exception.code, code)
+            self.assertNotIn(self.secret, str(caught.exception))
+            self.assertNotIn("Authorization", str(caught.exception))
+        self.client.chat.completions.create.side_effect = TimeoutError(self.secret)
+        with self.assertRaises(GenerationError) as caught:
+            self.generator.run("Question ?", live=True)
+        self.assertEqual(caught.exception.code, "timeout")
+        self.assertFalse((self.directory / "responses").exists())
+
+    def test_key_in_question_context_or_response_is_rejected(self):
+        with self.assertRaises(GenerationError):
+            self.generator.run("Question " + self.secret)
+        self.retriever.search.return_value[0]["source"]["title"] = self.secret
+        with self.assertRaises(GenerationError):
+            self.generator.run("Question ?")
+        self.retriever.search.return_value = deepcopy(self.passages)
+        self.response.choices[0].message.content = "Réponse [S1] " + self.secret
+        with self.assertRaises(GenerationError) as caught:
+            self.generator.run("Question ?", live=True)
+        self.assertEqual(caught.exception.code, "secret")
+        self.assertFalse((self.directory / "responses").exists())
+
+    def test_invalid_questions_and_context_positions(self):
+        for question in (None, "", "  "):
+            with self.assertRaises(GenerationError):
+                self.generator.run(question)
+        for changes in ({"end_char": 1}, {"rank": 3}, {"text": ""}):
+            passages = deepcopy(self.passages)
+            passages[0].update(changes)
+            with self.assertRaises(GenerationError):
+                prepare_sources(passages)
+        with self.assertRaises(GenerationError):
+            prepare_sources(self.passages + self.passages[:1])
+
+    def test_cache_tampering_and_existing_output_are_not_overwritten(self):
+        result = self.generator.run("Question ?", live=True)
+        path = Path(result["cache_path"])
+        modified = json.loads(path.read_text(encoding="utf-8"))
+        modified["answer"] = "Autre réponse [S1]"
+        path.write_text(json.dumps(modified), encoding="utf-8")
+        self.factory.reset_mock()
+        with self.assertRaises(GenerationError) as caught:
+            self.generator.run("Question ?", live=True)
+        self.assertEqual(caught.exception.code, "cache")
+        self.factory.assert_not_called()
+        output = self.directory / "existing.json"
+        output.write_text("existing", encoding="utf-8")
+        with self.assertRaises(GenerationError):
+            save_record(output, result["record"])
+        self.assertEqual(output.read_text(encoding="utf-8"), "existing")
+
+    def test_existing_output_is_rejected_before_retrieval_or_charge(self):
+        output = self.directory / "existing.json"
+        output.write_text("existing", encoding="utf-8")
+        with self.assertRaises(GenerationError) as caught:
+            self.generator.run("Question ?", live=True, output=output)
+        self.assertEqual(caught.exception.code, "output")
+        self.open_mock.assert_not_called()
+        self.factory.assert_not_called()
+
+    def test_unknown_key_argument_is_not_echoed_by_cli_parser(self):
+        err = io.StringIO()
+        with redirect_stderr(err), self.assertRaises(SystemExit) as caught:
+            main(["--api-key", self.secret])
+        self.assertEqual(caught.exception.code, 2)
+        self.assertNotIn(self.secret, err.getvalue())
+
+    def test_configuration_rejects_unknown_fields_and_other_retrieval_settings(self):
+        for changes in ({"top_k": 5}, {"retrieval_model": "minilm"}, {"chunking_configuration": "W2"},
+                        {"api_key": "NOT_A_REAL_KEY"}, {"temperature": float("nan")}, {"timeout_seconds": 0}):
+            settings = deepcopy(self.settings)
+            settings.update(changes)
+            path = self.directory / "settings.json"
+            path.write_text(json.dumps(settings), encoding="utf-8")
+            with self.assertRaises(GenerationError):
+                load_settings(path)
+
+    def test_existing_retriever_adapter_selects_e5_s3_without_building_index(self):
+        # Import existing module but never open a real index or query model.
+        with patch("src.retrieval.load_retrieval_settings", return_value={"fixture": 1}), \
+             patch("src.retrieval.Retriever.open", return_value=self.retriever) as opener:
+            actual = open_retriever(self.settings)
+        self.assertIs(actual, self.retriever)
+        opener.assert_called_once_with({"fixture": 1}, model_key="e5", configuration_id="S3")
+
+    def test_cli_preview_and_errors_are_safe(self):
+        out, err = io.StringIO(), io.StringIO()
+        with patch("src.generation.Generator", return_value=self.generator), redirect_stdout(out), redirect_stderr(err):
+            code = main(["--question", "Question ?", "--show-passages"])
+        self.assertEqual(code, 0)
+        self.assertIn("Passage synthétique", out.getvalue())
+        self.assertIn('"api_called_now": false', out.getvalue())
+        self.factory.assert_not_called()
+        self.assertNotIn(self.secret, out.getvalue() + err.getvalue())
+        self.generator.run = Mock(side_effect=RuntimeError(self.secret))
+        out, err = io.StringIO(), io.StringIO()
+        with patch("src.generation.Generator", return_value=self.generator), redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(main(["--question", "Question ?", "--live"]), 1)
+        self.assertNotIn(self.secret, out.getvalue() + err.getvalue())
+
+    def test_real_artifact_fingerprints_change_without_loading_any_vectors(self):
+        retrieval = {name: str(self.directory / name) for name in
+                     ("embedding_config", "chunking_config", "corpus", "chunks_dir", "embeddings_dir", "indexes_dir")}
+        path = self.directory / "retrieval.json"
+        path.write_text(json.dumps(retrieval), encoding="utf-8")
+        settings = deepcopy(self.settings)
+        settings["retrieval_config"] = str(path)
+        artifacts = [Path(retrieval[n]) for n in ("embedding_config", "chunking_config", "corpus")]
+        artifacts += [Path(retrieval["chunks_dir"]) / "S3.json", Path(retrieval["embeddings_dir"]) / "e5/run_info.json"]
+        artifacts += [Path(retrieval["embeddings_dir"]) / "e5/S3" / n for n in ("metadata.json", "chunk_ids.json", "embeddings.npy")]
+        artifacts += [Path(retrieval["indexes_dir"]) / "e5/S3" / n for n in ("metadata.json", "chunk_ids.json", "index.faiss")]
+        for artifact in artifacts:
+            artifact.parent.mkdir(parents=True, exist_ok=True)
+            artifact.write_bytes(b"Synthetic test bytes, not actual vectors or indexes")
+        before = compute_identity(settings, "Question ?")
+        artifacts[-1].write_bytes(b"Changed synthetic test bytes")
+        after = compute_identity(settings, "Question ?")
+        self.assertNotEqual(before["artifact_sha256"], after["artifact_sha256"])
+
+    def test_notebook_is_prepared_without_automatic_retrieval_or_api(self):
+        notebook = json.loads((ROOT / "notebooks/08_generation.ipynb").read_text(encoding="utf-8"))
+        for cell in notebook["cells"]:
+            if cell["cell_type"] != "code":
+                continue
+            self.assertIsNone(cell["execution_count"])
+            self.assertEqual(cell["outputs"], [])
+            tree = ast.parse("".join(cell["source"]))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call):
+                    name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+                    self.assertNotIn(name, {"run", "complete", "search", "open_retriever", "Groq", "Generator"})
+
+
+if __name__ == "__main__":
+    unittest.main()
