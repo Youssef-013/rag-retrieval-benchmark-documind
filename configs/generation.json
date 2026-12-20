@@ -12,5 +12,5 @@
   "reasoning_effort": "low",
   "timeout_seconds": 60.0,
   "cache_dir": "results/generation",
-  "prompt_version": 1
+  "prompt_version": 2
 }

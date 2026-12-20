@@ -13,7 +13,7 @@ import tempfile
 
 from src.generation import (
     ROOT, ERRORS, GenerationError, Generator, SafeArgumentParser, canonical,
-    compute_identity, guard_secret, load_record, load_settings, project_path,
+    compute_identity, guard_secret, load_compatible_record, load_settings, project_path,
 )
 
 DIMENSIONS = ("correction", "faithfulness", "hallucinations", "pertinence", "citations")
@@ -198,6 +198,8 @@ def run_batch(settings, *, live=False, limit=20, resume=False, generator=None):
                 "question": question["question"], "status": record["status"],
                 "response_file": response_path, "response_sha256": record["record_sha256"],
                 "reused": result["reused"],
+                "reused_previous_prompt": result.get("reused_previous_prompt", False),
+                "response_prompt_version": record["identity"].get("settings", {}).get("prompt_version"),
                 "api_called_now": live and not result["reused"] and record["api_called"],
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
@@ -239,7 +241,7 @@ def load_saved_results(settings):
         if entry["status"] == "error":
             rows.append({"question_id": identifier, "status": "error", "error_code": entry["error_code"]})
             continue
-        record = load_record(entry["response_file"], compute_identity(settings, question["question"]))
+        record = load_compatible_record(entry["response_file"], compute_identity(settings, question["question"]))
         if record["record_sha256"] != entry["response_sha256"] or record["question"] != question["question"]:
             raise BatchError("journal")
         rows.append({"question_id": identifier, "category": question["category"],
