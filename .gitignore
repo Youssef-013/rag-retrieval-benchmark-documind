@@ -15,7 +15,7 @@ htmlcov/
 build/
 dist/
 
-# Secrets and local configuration
+# Secrets and local configuration (.env.example is a placeholder only)
 .env
 .env.*
 !.env.example

@@ -3,5 +3,5 @@ torch==2.14.1+cpu
 sentence-transformers==6.3.0
 numpy==2.2.6
 faiss-cpu==1.16.0
-# Already installed SDK; used only for explicitly requested live generation.
-groq==1.7.0
+# Official Gemini Developer API SDK, compatible with local Python 3.10.
+google-genai==1.75.0
