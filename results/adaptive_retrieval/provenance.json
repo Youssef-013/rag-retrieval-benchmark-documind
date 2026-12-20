@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "model": "e5",
+  "chunking": "S3",
+  "candidate_k": 10,
+  "selected_k": 3,
+  "lambda_weight": 0.5,
+  "selection_uses_annotations": false,
+  "query_embeddings_reused": true,
+  "model_loaded": false,
+  "api_called": false,
+  "minimum_reference_coverage": 0.5,
+  "input_sha256": {
+    "src/adaptive_retrieval.py": "7baa72715f6e1390c151ed6096673f9c2403961b55a50d129fade682b45940f5",
+    "configs/experiments.json": "ec7b54ed559e7d6c173cdb6faf2652e785b36b8f5f65894366f3c094001678d0",
+    "configs/evaluation.json": "0a5b6acac6bd301a0cdd4e9c62f78acdc7be9da9860eb65ce44e8003eebcb7b6",
+    "configs/retrieval.json": "a40e57ff25dd82effe95862fea6e9c5976411fd9d7f7460e0087137d7ba40800",
+    "data/processed/corpus.json": "bc6ecd851a16e1c86b54699acbf6a2caa03b92db5e261dcb26db2d09d478fcbd",
+    "data/processed/chunks/S3.json": "889ef6da588721fdacfba373e43301b6507fa26f99b6a6e4970cd942ab772894",
+    "data/annotations/questions.json": "bfa81b75beb8cafe291def28d8f32aae6913b183b801cf2b41befe23f660cf3c",
+    "data/processed/indexes/e5/S3/index.faiss": "f5860298be1f7d9f83937f9d23d953143f5836727f3243180c8c227f859306ae",
+    "data/processed/indexes/e5/S3/chunk_ids.json": "49b90d9ef98443e0e35e0cc68faf3fac158c1dd04ababc2d9a8f80057163838b",
+    "data/processed/indexes/e5/S3/metadata.json": "98ae0b544a8fffef86ac3a146780794396774b64d2ee17af3a3e505789d34dde",
+    "data/processed/evaluation/queries/e5/embeddings.npy": "d482a4f78e62eca5dfdcd6859c3663d6c113410d57ac9ad371aa19b93167ca2b",
+    "data/processed/evaluation/queries/e5/chunk_ids.json": "6a17fd04ebf0518a64e82bd9e002283d0ddebb84576008ee16cb14c9f016c8c7",
+    "data/processed/evaluation/queries/e5/metadata.json": "7a4eaef658b80d97c918e55562a9258144005a266e771cb233a3349f0cc794f9",
+    "data/processed/embeddings/e5/S3/embeddings.npy": "8388d67e70b50350dd26ce3abdcdb165f86c2ab805c3d63a5bc6f4cdad77c507",
+    "data/processed/embeddings/e5/S3/chunk_ids.json": "49b90d9ef98443e0e35e0cc68faf3fac158c1dd04ababc2d9a8f80057163838b",
+    "data/processed/embeddings/e5/S3/metadata.json": "8f17e0675b1d97238dd35704b4fb6fa6ab82c43ce7247f21907a895e70fe9594"
+  }
+}

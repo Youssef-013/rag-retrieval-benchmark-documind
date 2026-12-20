@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "evaluation": "human_only",
+  "scale": [0, 1, 2],
+  "unrated": "",
+  "higher_is_better": true,
+  "criteria": {
+    "correction": {
+      "0": "Réponse fausse ou contradiction majeure avec la réponse de référence.",
+      "1": "Réponse partiellement correcte, avec erreur mineure ou omission essentielle.",
+      "2": "Informations correctes et éléments essentiels de la réponse de référence présents."
+    },
+    "faithfulness": {
+      "0": "Affirmations essentielles contredites ou non soutenues par les passages récupérés.",
+      "1": "Réponse partiellement fondée, avec extrapolation ou soutien ambigu.",
+      "2": "Toutes les affirmations factuelles sont soutenues par le contexte récupéré."
+    },
+    "hallucinations": {
+      "0": "Invention majeure : fait, chiffre, attribution ou source fabriqué.",
+      "1": "Ajout factuel mineur non vérifiable dans le contexte fourni.",
+      "2": "Aucun ajout factuel non soutenu repéré."
+    },
+    "pertinence": {
+      "0": "Hors sujet ou absence de réponse alors que le contexte permet de répondre.",
+      "1": "Réponse incomplète, indirecte ou insuffisamment ciblée.",
+      "2": "Réponse directe, concise et adaptée à la question et aux informations disponibles."
+    },
+    "citations": {
+      "0": "Citations absentes, inventées ou ne soutenant pas les affirmations essentielles.",
+      "1": "Citations valides mais couverture incomplète ou correspondance imprécise.",
+      "2": "Les citations disponibles soutiennent les affirmations auxquelles elles sont associées."
+    }
+  },
+  "abstention": "Une abstention justifiée peut recevoir 2 en fidélité, hallucinations et pertinence. La correction s'évalue selon les informations essentielles demandées ; expliquer toute note de citation pour une abstention sans affirmation factuelle. Ne pas attribuer automatiquement 2 aux cinq critères.",
+  "procedure": "Lire question, réponse de référence, réponse générée et passages Top-3 ; saisir les cinq notes manuellement et renseigner fichier, empreinte de réponse, reviewer, reviewed_at et commentaires. Une cellule vide signifie non évalué, jamais zéro. Ne pas convertir une erreur API ou un preview en réponse évaluée.",
+  "limitations": "Correction et fidélité ont des cibles différentes ; les critères se recoupent. Un seul évaluateur, 20 questions et un seul contexte Top-3 limitent la généralisation. Aucun score automatique, jugement LLM, agrégat ou pondération implicite."
+}

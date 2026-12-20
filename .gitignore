@@ -15,7 +15,7 @@ htmlcov/
 build/
 dist/
 
-# Secrets and local configuration
+# Secrets and local configuration (.env.example is a placeholder only)
 .env
 .env.*
 !.env.example
@@ -56,6 +56,13 @@ data/processed/**
 data/non_redistributable/
 data/private/
 data/annotations/private/
+
+# Local generation previews and API responses (questions/context may be private)
+results/generation/
+
+# Local full-text adaptive-retrieval experiment outputs
+results/adaptive_retrieval/details.json
+results/adaptive_retrieval/passages.md
 
 # Local machine files
 .DS_Store

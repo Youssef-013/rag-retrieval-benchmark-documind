@@ -367,6 +367,91 @@ The analysis does not re-encode, search, change the Ground Truth, or implement
 any following exercise. Without Matplotlib, CSV analysis remains available with
 `--tables-only`; figures wait for manual installation.
 
+## Exercise 8 — Gemini Free Tier generation and human review preparation
+
+An isolated [adaptive retrieval experiment](docs/ADAPTIVE_RETRIEVAL_FINDINGS.md)
+compares Top-3, Top-10 and Top-10 → MMR-3 (lambda=0.5) on Q17–Q19. It reuses
+saved E5 question/chunk vectors and the S3 index without loading a model or
+calling Gemini. Top-10 covers the required facts best in these three cases;
+MMR increases vector diversity but loses essential evidence. Production remains
+Top-3. Run `python -m src.adaptive_retrieval --show-passages`; full passages stay
+local, while summary statistics and provenance are saved separately.
+
+The sole LLM provider is **Gemini Developer API**, using the official
+`google-genai==1.75.0` SDK and configured model **`gemini-3.5-flash-lite`**.
+Google's [current pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+lists free input/output for this model. Its availability to this specific project
+has not been tested live. Use a Free Tier project in AI Studio, without enabling
+billing. The API key alone cannot prove a project's billing tier; the SDK has no
+parameter that forces free billing. There is no paid-provider/model fallback,
+Vertex AI, external tool, grounding or server-side batch API.
+
+Architecture: reference question → unchanged **local E5/S3, FAISS Top-3** →
+structured French prompt → Gemini → strict citation validation → immediate JSON
+save. Reference answers/annotations are never sent to the model. Citations must
+use available `[S1]`–`[S3]` labels; exact context-insufficiency abstention remains
+allowed. Syntax checks do not establish semantic faithfulness.
+
+**Prompt v5** examines each part of a question and explicitly combines evidence
+across passages into a cited synthesis. Abstention is reserved for an essential
+fact missing from the entire context; external knowledge remains forbidden.
+Version 5 explicitly requires complementary facts to be combined and forbids
+abstention solely because those facts occur in separate passages.
+E5/S3, Top-3 and citation validation are unchanged. Version, code and configuration
+hashes create separate response and batch identities: v3/v4 responses, journals and
+human reviews remain available unchanged and are never reused as v5 output.
+`--resume` targets the current v5 identity. A future explicit `--live` run may
+therefore generate new answers for questions already answered under v3 or v4.
+No real generation was run to assess this prompt change; improved answer quality
+has not been measured. See [versioning details](docs/GENERATION_GUIDE.md).
+Validation: all **154 tests passed offline**. Tests verify that v3 and v4 caches
+and journals are preserved and cannot be reused under the v5 identity.
+
+Copy `.env.example` to `.env` only if the file does not exist, then replace its
+placeholder once with your key. The loader reads only `GEMINI_API_KEY`, never
+executes/interpolates the file, and gives an existing environment value precedence.
+`.env` is ignored; no key, authentication header or raw HTTP error is saved.
+
+New responses, journals, pacing state and blank review grids are under ignored
+`results/generation/gemini/`. Previous-provider results stay archived unchanged
+and are **never reused as Gemini output**. Cache identities bind provider, model,
+prompt version, generation parameters, SDK, code, configuration and data hashes.
+Only verified Gemini successes are resumed. No scores or answers are fabricated.
+
+`configs/generation_rate_limits.json` defines **local conservative budgets**,
+not verified account quotas: 5 RPM, 10,000 input TPM, 20 attempts/day and 13 s
+minimum pacing; no assumed token/day limit. Confirm actual project limits in
+[AI Studio](https://aistudio.google.com/rate-limit) and adjust these budgets.
+HTTP 429 uses `Retry-After` / `google.rpc.RetryInfo`, exponential backoff and up to
+3 attempts. Daily or zero-entitlement quotas stop immediately; unknown 429 stays
+unknown. Network retries are disabled by default. Input-token reservations are
+estimates, replaced by measured prompt usage when available. Timing separates
+active API attempts from waiting; cached reads consume no API request.
+
+The SDK was installed in the local environment for this migration. All **149
+project tests passed**, including mocked SDK requests, credentials, citations,
+quotas, cache and batch recovery. No real Gemini call has been made. The notebook
+only reads saved Gemini results, has no automatic API/retrieval cell and remains
+unexecuted. Human scores remain blank. Corpus, embeddings, indexes and previous
+retrieval evaluations are unchanged.
+
+```powershell
+$env:PYTHONUTF8 = '1'
+# Safe preview: local retrieval only, no LLM API.
+.\.venv\Scripts\python.exe -m src.generation_batch --dry-run --limit 20 --resume
+# User-triggered first reference answer, after configuring .env and checking Free Tier.
+.\.venv\Scripts\python.exe -m src.generation_batch --live --limit 1 --resume
+# User-triggered sequential lot; verified Gemini answers are reused.
+.\.venv\Scripts\python.exe -m src.generation_batch --live --limit 20 --resume
+# Unit tests without real API requests.
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
+```
+
+`--limit N` selects the first N questions, including cached answers. `--resume`
+is required for an existing journal. Use a single batch process at a time.
+See [generation](docs/GENERATION_GUIDE.md), [batch/review](docs/GENERATION_BATCH.md)
+and [rate limiting](docs/RATE_LIMITING.md).
+
 A reproducible academic benchmark comparing **four chunking techniques** and
 **three embedding models** to evaluate retrieval quality with FAISS.
 
@@ -380,7 +465,8 @@ requested. Exercises 2–4 cover chunking, dense representations and exact
 FAISS retrieval demonstrations; Exercise 5 defines the protocol and approved, frozen
 annotations. Exercise 6 provides measured retrieval quality and timing results;
 Exercise 7 interprets the saved results and recommends a conditional starting
-configuration. Generated-answer evaluation has not begun.
+configuration. Exercise 8 adds opt-in single-question and batch generation,
+with offline tests and a blank human review grid; answer evaluation has not begun.
 
 ## Tools and setup
 
