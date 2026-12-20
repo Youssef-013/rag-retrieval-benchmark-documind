@@ -38,7 +38,10 @@ de génération, pas une réévaluation du benchmark.
 
 Paramètres initiaux : température 0,2, top_p 1, maximum 1024 tokens de complétion,
 effort de raisonnement `low`, timeout 60 secondes, une seule complétion,
-sans streaming, `store=False`, et **zéro relance automatique** du SDK. Le plafond
+sans streaming, `store=False`, et **zéro relance automatique** du SDK. Les 429
+transitoires sont traités séparément par le limiteur partagé du projet,
+avec délais et nombre de tentatives bornés : voir [la politique](RATE_LIMITING.md).
+Le plafond
 de complétion n’est pas une mesure de longueur de réponse française ; le modèle
 peut utiliser une partie de son budget pour son raisonnement interne.
 
@@ -155,8 +158,9 @@ réponse SDK brute, aucun en-tête HTTP ni raisonnement interne n’est enregist
 - `retrieval_seconds` inclut l’ouverture/validation de l’index et, au premier
   appel de l’objet, le chargement local d’E5, l’encodage de la question et FAISS.
   Ce n’est **pas** le temps FAISS seul mesuré à l’exercice 6.
-- `generation_seconds` entoure l’appel de complétion Groq, incluant transport
-  et service ; il exclut préparation du prompt et sauvegarde. Il vaut `null`
+- `generation_seconds` cumule désormais les appels Groq de la question, incluant
+  transport et service mais excluant les attentes du limiteur (`rate_limit.wait_seconds`),
+  la préparation et la sauvegarde. Les anciennes valeurs restent inchangées. Il vaut `null`
   quand aucun appel n’a été effectué.
 - À la reprise, ces durées et `api_called` décrivent l’exécution d’origine.
   La CLI expose séparément `reused` et `api_called_now` pour distinguer une
@@ -198,9 +202,12 @@ Ne pas activer de journalisation HTTP externe contenant des informations sensibl
 Les erreurs d’authentification (401/403), quotas/débit (429), délais et autres
 échecs API sont traduits en messages fixes. Leurs textes bruts, corps et headers
 ne sont ni affichés ni sauvegardés ; les erreurs ne sont pas mises en cache comme
-réponses. Il n’y a aucune relance automatique, y compris après un timeout où une
-requête pourrait avoir été traitée côté service. Un nouvel essai reste une décision
-explicite de l’utilisateur. Le cache n’est pas un journal de facturation fournisseur.
+réponses. Les 429 minute transitoires ont désormais un retry borné. Le quota
+journalier et les erreurs de validation ne sont pas réessayés. Les retries réseau
+et timeout sont désactivés par défaut car le service peut avoir traité l'appel.
+La compatibilité des caches inclut maintenant l'implémentation v2 précédant le
+limiteur, en plus de v1 ; voir [les hashes et règles exactes](RATE_LIMITING.md).
+Le cache n’est pas un journal de facturation fournisseur.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_generation.py -v

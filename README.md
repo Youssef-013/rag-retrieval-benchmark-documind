@@ -386,8 +386,19 @@ identity preserves old journals and records the reused prompt version. See the
 Choose `--dry-run` (local contexts, no Groq) or `--live` (explicit API permission).
 `--limit N` selects the first N questions including cached ones; `--resume`
 reuses verified successes and retries failed/unattempted questions. Execution
-stops at the first error, without automatic retries. An interrupted remote call
-may already have consumed quota. Run a single batch process at a time.
+stops after bounded rate-limit retries or immediately for non-retryable errors.
+An interrupted remote call may already have consumed quota. Run a single batch
+process at a time.
+
+`configs/generation_rate_limits.json` sets **25 s minimum between API attempts**,
+RPM=10, RPD=100, TPM=8000 and TPD=200000. A shared persistent limiter respects
+`Retry-After` and Groq's numerical rate-limit headers, with exponential backoff
+and at most **3 attempts** by default. Daily exhaustion and citation errors stop
+without retry; network retries are opt-in. Token reservations are estimates,
+corrected using actual usage when provided; they cannot guarantee no 429 from
+shared organization quotas. Cached successes never consume a new API attempt.
+Pinned v1/v2 caches remain reusable without rewriting responses or old journals.
+See [rate limiting and timing boundaries](docs/RATE_LIMITING.md).
 
 Immutable response records and separate live/preview journals live under ignored
 `results/generation/`. They preserve sources/citations, model/parameters, timings,
@@ -404,7 +415,7 @@ No automatic semantic grading or generated-answer evaluation has been performed.
 The existing manual test response is preserved; its different question is not
 silently matched to a reference question. **No real API call was made for the
 citation fix.** A local dry-run reused Q01/Q02 and prepared Q03 with E5 offline.
-All **45 generation tests passed**
+All **142 project tests passed**, including offline generation and rate-limit tests
 with synthetic retrieval/Groq and network access blocked. The notebook only reads saved results and review
 files, has no automatic retrieval/API cell and remains unexecuted.
 

@@ -72,7 +72,10 @@ retrieval. Une reprise entièrement en cache ne charge ni E5 ni index.
 
 Au premier échec réseau, quota, timeout, authentification, citation ou écriture,
 le batch s'arrête, retourne un code non nul et enregistre un code d'erreur fixe.
-Pas d'exception brute, de retry, d'attente automatique ou de question suivante.
+Pas d'exception brute ni de question suivante après une erreur finale. Les 429
+minute transitoires sont désormais réessayés avec une temporisation bornée ;
+quota journalier, citations et erreurs réseau par défaut arrêtent le batch.
+Voir [la politique de temporisation](RATE_LIMITING.md) et ses limites.
 Après correction, relancer avec `--live --resume` pour réessayer les questions
 échouées/restantes. Un timeout peut avoir été traité et facturé à distance avant
 sauvegarde : la reprise ne garantit pas une facturation unique. Utiliser un seul
@@ -124,8 +127,8 @@ agrégat ou pondération implicite. L'évaluation humaine reste à effectuer.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_generation*.py' -v
 ```
 
-Les 45 tests de génération ont réussi (30 génération, 15 batch), avec réseau
-bloqué, retrieval et client simulés ; aucun modèle réel chargé.
+Les 142 tests du projet ont réussi, dont les tests de génération avec réseau
+bloqué, retrieval et client simulés. Les attentes du limiteur sont simulées.
 Le notebook est non exécuté et en lecture seule des résultats sauvegardés.
 Une réponse d'essai manuel déjà présente est préservée ; sa question différente
 ne l'associe pas automatiquement à une question de référence. La livraison batch
