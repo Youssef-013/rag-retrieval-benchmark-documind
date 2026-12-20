@@ -369,6 +369,14 @@ any following exercise. Without Matplotlib, CSV analysis remains available with
 
 ## Exercise 8 — Gemini Free Tier generation and human review preparation
 
+An isolated [adaptive retrieval experiment](docs/ADAPTIVE_RETRIEVAL_FINDINGS.md)
+compares Top-3, Top-10 and Top-10 → MMR-3 (lambda=0.5) on Q17–Q19. It reuses
+saved E5 question/chunk vectors and the S3 index without loading a model or
+calling Gemini. Top-10 covers the required facts best in these three cases;
+MMR increases vector diversity but loses essential evidence. Production remains
+Top-3. Run `python -m src.adaptive_retrieval --show-passages`; full passages stay
+local, while summary statistics and provenance are saved separately.
+
 The sole LLM provider is **Gemini Developer API**, using the official
 `google-genai==1.75.0` SDK and configured model **`gemini-3.5-flash-lite`**.
 Google's [current pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)

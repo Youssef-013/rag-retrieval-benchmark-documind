@@ -60,6 +60,10 @@ data/annotations/private/
 # Local generation previews and API responses (questions/context may be private)
 results/generation/
 
+# Local full-text adaptive-retrieval experiment outputs
+results/adaptive_retrieval/details.json
+results/adaptive_retrieval/passages.md
+
 # Local machine files
 .DS_Store
 Thumbs.db
