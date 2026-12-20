@@ -199,6 +199,7 @@ def run_batch(settings, *, live=False, limit=20, resume=False, generator=None):
                 "response_file": response_path, "response_sha256": record["record_sha256"],
                 "reused": result["reused"],
                 "reused_previous_prompt": result.get("reused_previous_prompt", False),
+                "cache_compatibility": result.get("cache_compatibility", "current"),
                 "response_prompt_version": record["identity"].get("settings", {}).get("prompt_version"),
                 "api_called_now": live and not result["reused"] and record["api_called"],
                 "updated_at": datetime.now(timezone.utc).isoformat(),

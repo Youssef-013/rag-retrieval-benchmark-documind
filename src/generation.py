@@ -14,12 +14,15 @@ import sys
 import tempfile
 from time import perf_counter
 
+from src.rate_limiting import RateLimitFailure, classify_error, get_rate_limiter
+
 
 ROOT = Path(__file__).resolve().parents[1]
 INSUFFICIENT = "Le contexte fourni est insuffisant pour répondre à cette question."
 PARAMETERS = ("temperature", "top_p", "max_completion_tokens", "reasoning_effort")
 # Audited v1 implementation: only this exact predecessor may supply cached answers.
 PREVIOUS_GENERATION_SHA256 = "c50d977eee26fccbca6eceaa602757174169efb21c47bcc8c7c0780426ff5a68"
+PREVIOUS_V2_SHA256 = "e4e85631f2217570e6e21f6b78f82c70222f2c30a9212738f0b034aacd76f331"
 ERRORS = {
     "configuration": "Configuration de génération invalide.",
     "secret": "Contenu refusé : une valeur confidentielle serait exposée.",
@@ -28,13 +31,21 @@ ERRORS = {
     "missing_key": "GROQ_API_KEY est absente. Définissez-la dans l’environnement pour --live.",
     "authentication": "Authentification Groq refusée ; vérifiez la variable GROQ_API_KEY et les droits du compte.",
     "quota": "Quota ou limite de débit Groq atteint. Aucun nouvel essai automatique n’a été lancé.",
-    "timeout": "Délai Groq dépassé. Aucun nouvel essai automatique n’a été lancé.",
+    "timeout": "Délai Groq dépassé ; consultez la politique de reprise réseau.",
     "api": "Appel Groq échoué. Vérifiez le réseau, le modèle et les paramètres ; aucun détail HTTP n’est enregistré.",
     "response": "Réponse Groq vide, incomplète ou de format inattendu ; elle n’est pas sauvegardée.",
     "citations": "La réponse ne cite pas les passages disponibles ou contient une citation inconnue ; elle n’est pas sauvegardée.",
     "cache": "Sauvegarde incompatible ou corrompue ; aucune régénération automatique n’est effectuée.",
     "output": "Le fichier de sortie existe avec un contenu différent ou son extension n’est pas .json.",
     "local": "Échec local de préparation ou de sauvegarde. Aucun détail confidentiel n’est affiché.",
+    "rate_limit_rpm": "Limite Groq de requêtes par minute atteinte ; tentatives bornées terminées.",
+    "rate_limit_tpm": "Limite Groq de tokens par minute atteinte ; tentatives bornées terminées.",
+    "rate_limit_unknown": "Limite Groq atteinte ; type non communiqué et tentatives bornées terminées.",
+    "daily_quota": "Quota journalier atteint ; arrêt sans nouvel essai automatique.",
+    "network": "Échec réseau Groq ; aucun détail HTTP n’est enregistré.",
+    "rate_limit_wait": "Délai imposé supérieur au budget d’attente ; reprendre ultérieurement.",
+    "rate_limit_state": "État du rate limiter invalide ; vérifier le fichier sans le supprimer automatiquement.",
+    "token_budget": "Réservation estimée de tokens supérieure au budget minute ; aucun appel lancé.",
 }
 
 
@@ -111,6 +122,7 @@ def compute_identity(settings, question):
         **{"embeddings/" + name: embedding_dir / "S3" / name for name in ("metadata.json", "chunk_ids.json", "embeddings.npy")},
         **{"index/" + name: index_dir / name for name in ("metadata.json", "chunk_ids.json", "index.faiss")},
         **{"code/" + name: ROOT / "src" / name for name in ("generation.py", "retrieval.py", "embeddings.py")},
+        "code/rate_limiting.py": ROOT / "src/rate_limiting.py",
     }
     return {"schema": 1, "question": question, "settings": deepcopy(settings),
             "groq_sdk_version": version("groq"),
@@ -188,14 +200,7 @@ def citation_ids(answer, sources):
 
 
 def api_error(error):
-    status = getattr(error, "status_code", None)
-    if status in (401, 403):
-        return GenerationError("authentication")
-    if status == 429:
-        return GenerationError("quota")
-    if isinstance(error, TimeoutError) or type(error).__name__ == "APITimeoutError":
-        return GenerationError("timeout")
-    return GenerationError("api")
+    return GenerationError(error.code if isinstance(error, RateLimitFailure) else classify_error(error))
 
 
 def complete(settings, messages, sources, client_factory=None):
@@ -209,11 +214,14 @@ def complete(settings, messages, sources, client_factory=None):
             client_factory = Groq
         client = client_factory(api_key=key, base_url="https://api.groq.com",
                                 timeout=settings["timeout_seconds"], max_retries=0)
-        start = perf_counter()
-        response = client.chat.completions.create(model=settings["model"], messages=messages,
-                                                  **{name: settings[name] for name in PARAMETERS},
-                                                  stream=False, n=1, store=False)
-        seconds = perf_counter() - start
+        limiter = get_rate_limiter(project_path(settings["cache_dir"]))
+        # Approximation only: UTF-8 bytes/3 plus framing allowance and maximum completion.
+        reservation = math.ceil(len(canonical(messages)) / 3) + 256 + settings["max_completion_tokens"]
+        raw, timing = limiter.call(
+            lambda: client.with_raw_response.chat.completions.create(
+                model=settings["model"], messages=messages,
+                **{name: settings[name] for name in PARAMETERS}, stream=False, n=1, store=False), reservation)
+        seconds = timing["api_seconds"]
     except Exception as error:
         raise api_error(error) from None
     finally:
@@ -223,6 +231,10 @@ def complete(settings, messages, sources, client_factory=None):
             except Exception:
                 pass
     try:
+        response = raw.parse()
+        total_tokens = getattr(getattr(response, "usage", None), "total_tokens", None)
+        # Even a citation-invalid answer consumed tokens. Account before validating content.
+        limiter.update_usage(timing["request_id"], total_tokens)
         choice = response.choices[0]
         answer = choice.message.content
         if not isinstance(answer, str) or not answer.strip() or choice.finish_reason != "stop":
@@ -241,6 +253,8 @@ def complete(settings, messages, sources, client_factory=None):
         guard_secret({"model": returned_model, "usage": usage})
         return {"answer": answer, "cited_source_ids": cited, "model_returned": returned_model,
                 "generation_seconds": seconds, "usage": usage or None,
+                "rate_limit": {"attempts": timing["attempts"], "wait_seconds": timing["wait_seconds"],
+                               "policy": deepcopy(limiter.policy)},
                 "finish_reason": "stop", "status": "insufficient_context" if answer == INSUFFICIENT else "generated"}
     except GenerationError:
         raise
@@ -289,7 +303,7 @@ def load_record(path, identity):
 
 
 def compatible_identities(identity):
-    """Exact current identity, plus one narrowly pinned prompt-v1 predecessor.
+    """Exact current identity, plus the audited prompt-v1/v2 predecessors.
 
     Nothing else may differ: question, settings, SDK, retrieval code/data/index.
     Cached records retain their original identity, messages and content hash.
@@ -297,10 +311,13 @@ def compatible_identities(identity):
     identities = [identity]
     if (identity.get("schema") == 1 and identity.get("settings", {}).get("prompt_version") == 2
             and "code/generation.py" in identity.get("artifact_sha256", {})):
-        previous = deepcopy(identity)
-        previous["settings"]["prompt_version"] = 1
-        previous["artifact_sha256"]["code/generation.py"] = PREVIOUS_GENERATION_SHA256
-        identities.append(previous)
+        for code_hash, prompt_version in ((PREVIOUS_V2_SHA256, 2), (PREVIOUS_GENERATION_SHA256, 1)):
+            previous = deepcopy(identity)
+            previous["settings"]["prompt_version"] = prompt_version
+            previous["artifact_sha256"]["code/generation.py"] = code_hash
+            previous["artifact_sha256"].pop("code/rate_limiting.py", None)
+            previous["artifact_sha256"].pop("rate_limit_config", None)
+            identities.append(previous)
     return identities
 
 
@@ -342,7 +359,9 @@ class Generator:
                 if output is not None:
                     save_record(output, record)
                 return {"record": record, "reused": True, "cache_path": str(cached_path),
-                        "reused_previous_prompt": candidate != identity}
+                        "cache_compatibility": "previous_implementation" if candidate != identity else "current",
+                        "reused_previous_prompt": candidate.get("settings", {}).get("prompt_version") !=
+                        identity.get("settings", {}).get("prompt_version")}
         if output is not None and Path(output).exists():
             raise GenerationError("output")
         start = perf_counter()
