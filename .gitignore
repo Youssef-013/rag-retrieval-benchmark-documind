@@ -57,6 +57,9 @@ data/non_redistributable/
 data/private/
 data/annotations/private/
 
+# Local generation previews and API responses (questions/context may be private)
+results/generation/
+
 # Local machine files
 .DS_Store
 Thumbs.db
