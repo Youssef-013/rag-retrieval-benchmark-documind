@@ -367,47 +367,53 @@ The analysis does not re-encode, search, change the Ground Truth, or implement
 any following exercise. Without Matplotlib, CSV analysis remains available with
 `--tables-only`; figures wait for manual installation.
 
-## Exercise 8 — Phase 8.1: opt-in RAG generation (implemented, not live-tested)
+## Exercise 8 — Opt-in generation, reference batch and human review preparation
 
-`src/generation.py` wraps the unchanged retrieval module with **E5/S3, Top-K=3**
-and Groq **openai/gpt-oss-120b**. Local E5/index loading is reused across questions;
-only the question is encoded. No corpus embeddings or indexes are rebuilt.
+The existing **E5/S3 + FAISS Top-3 + Groq `openai/gpt-oss-120b`** pipeline is
+reused unchanged. `src/generation_batch.py` processes the 20 approved, frozen
+questions, retaining one retriever/index/E5 instance and saving each successful
+answer immediately. Only the question and retrieved context reach Groq; reference
+answers and relevance annotations remain for human review.
 
-Without `--live`, the CLI only prepares retrieval and sources (or reuses an
-already saved response). With `--live`, an uncached request may call Groq using
-only the `GROQ_API_KEY` environment variable. The French prompt requests concise,
-context-grounded answers with `[S1]`–`[S3]` citations and an explicit insufficiency
-message. Citation checks validate labels, not semantic correctness.
+Choose `--dry-run` (local contexts, no Groq) or `--live` (explicit API permission).
+`--limit N` selects the first N questions including cached ones; `--resume`
+reuses verified successes and retries failed/unattempted questions. Execution
+stops at the first error, without automatic retries. An interrupted remote call
+may already have consumed quota. Run a single batch process at a time.
 
-Successful responses are cached under ignored `results/generation/`, with sources,
-provenance, parameters, actual provider usage when available and separate retrieval/
-API durations. Reuse occurs before model loading or any new API call. No credential,
-authentication header, raw SDK response or internal reasoning is serialized.
-Errors and quotas use fixed safe messages; automatic retries are disabled.
-Retrieval time here includes initial local loading/encoding and is not the
-FAISS-only timing from Exercise 6.
+Immutable response records and separate live/preview journals live under ignored
+`results/generation/`. They preserve sources/citations, model/parameters, timings,
+and token usage when available. Secrets and HTTP authentication headers are never
+saved. Retrieval time includes initial local loading and query encoding; it is
+not FAISS-only time. Cache validation happens before model loading or API calls.
 
-The SDK **groq 1.7.0 was already installed**; it is declared in requirements.
-The 24 generation tests and 10 synthetic retrieval tests passed offline.
-**No real API call, response,
-token usage or generation latency has been measured.** Provider availability
-and quotas are unverified. `notebooks/08_generation.ipynb` is prepared but not
-executed, with no automatic retrieval or API cell. No evaluation of 20 generated
-answers has started.
+`configs/generation_review.json` documents five human-only criteria on a 0–2
+scale (2 is favorable): correction, faithfulness, hallucinations, relevance and
+citations. The 20-row `human_review.csv` template contains **blank scores**;
+reviewers must record the exact response path/hash, their name, date and comments.
+No automatic semantic grading or generated-answer evaluation has been performed.
+
+The existing manual test response is preserved; its different question is not
+silently matched to a reference question. **No real API call or model loading is
+performed for this batch implementation.** All **38 generation tests passed**
+with synthetic retrieval/Groq and network access blocked. The notebook only reads saved results and review
+files, has no automatic retrieval/API cell and remains unexecuted.
 
 ```powershell
-# Local retrieval preview; never calls Groq.
-.\.venv\Scripts\python.exe -m src.generation --question "Comment fonctionne une forêt aléatoire ?" --show-passages
-# First manual live test: masked key input, no credential file or literal key in history.
+$env:PYTHONUTF8 = '1'
+# Local E5 retrieval only; never calls Groq.
+.\.venv\Scripts\python.exe -m src.generation_batch --dry-run --limit 20 --resume
+# Set the environment variable with masked input if not already configured.
 $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Cle Groq' -AsSecureString)).Password
-.\.venv\Scripts\python.exe -m src.generation --question "Comment fonctionne une forêt aléatoire ?" --live --show-passages
-# Offline unit tests only.
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_generation.py -v
+# Explicitly allow real calls; use --limit 1 for a first manual reference test.
+.\.venv\Scripts\python.exe -m src.generation_batch --live --limit 20 --resume
+# Offline tests only.
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_generation*.py' -v
 ```
 
-See [generation guide](docs/GENERATION_GUIDE.md) for cache validation, exports,
-timing boundaries, error handling and limitations. Use `--output` only for an
-explicit JSON export; existing different files are not overwritten.
+See the [batch and review protocol](docs/GENERATION_BATCH.md) and
+[single-question generation guide](docs/GENERATION_GUIDE.md). No corpus embeddings,
+indexes, frozen annotations or previous experimental results are modified.
 
 A reproducible academic benchmark comparing **four chunking techniques** and
 **three embedding models** to evaluate retrieval quality with FAISS.
@@ -422,8 +428,8 @@ requested. Exercises 2–4 cover chunking, dense representations and exact
 FAISS retrieval demonstrations; Exercise 5 defines the protocol and approved, frozen
 annotations. Exercise 6 provides measured retrieval quality and timing results;
 Exercise 7 interprets the saved results and recommends a conditional starting
-configuration. Phase 8.1 adds opt-in generation with mocked offline tests only;
-generated-answer evaluation has not begun.
+configuration. Exercise 8 adds opt-in single-question and batch generation,
+with offline tests and a blank human review grid; answer evaluation has not begun.
 
 ## Tools and setup
 

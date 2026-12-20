@@ -4,16 +4,17 @@ Master 2 ISI, FSSM · Alaoui Youssef · 2026–2027.
 
 ## État et périmètre
 
-Le pipeline est implémenté et vérifié uniquement avec des tests simulés sans
-réseau. **Aucun appel Groq réel n’a été effectué**, aucune réponse réelle ni
-mesure de génération n’a été produite. Le modèle demandé est
-`openai/gpt-oss-120b`, via le SDK Groq 1.7.0 déjà installé. Sa disponibilité,
-les paramètres acceptés par le service et les quotas du compte restent à
-vérifier lors du premier essai manuel. Aucune dépendance n’est installée ici.
+Le pipeline est implémenté et vérifié par des tests simulés sans réseau.
+Une réponse d'essai manuel est déjà présente et conservée ; aucun appel réel
+n'est effectué pendant la préparation du batch. Le modèle demandé est
+`openai/gpt-oss-120b`, via le SDK Groq 1.7.0 déjà installé. Les tests hors réseau
+de cette livraison ne contrôlent ni la disponibilité du service, ni les paramètres
+acceptés, ni les quotas du compte. Aucune dépendance n’est installée ici.
 
-Cette phase ne génère pas de lot des 20 réponses et ne commence pas leur
-évaluation. Ground Truth, CSV, embeddings et index des exercices précédents
-restent inchangés.
+Le batch des 20 questions et la grille humaine vierge sont maintenant préparés :
+voir [le guide batch](GENERATION_BATCH.md) pour `--dry-run`, `--live`, la reprise
+et l'échelle humaine 0–2. Aucune note n'est attribuée. Ground Truth, CSV,
+embeddings et index des exercices précédents restent inchangés.
 
 ## Architecture et paramètres
 
@@ -172,6 +173,6 @@ les commandes manuelles et une lecture facultative des réponses déjà sauvegar
 
 Les 24 tests de génération et les 10 tests synthétiques du retrieval ont réussi.
 Le contrôle du notebook confirme des cellules non exécutées et sans appel
-automatique de génération ou de recherche. Aucune réponse réelle ni statistique
-d’usage fournisseur n’est fournie. Les modifications n’affectent ni le module
+automatique de génération ou de recherche. La préparation du batch n'ajoute
+aucune réponse réelle ni statistique d'usage. Les modifications n’affectent ni le module
 de retrieval, ni ses configurations, ni les annotations ou CSV antérieurs.
