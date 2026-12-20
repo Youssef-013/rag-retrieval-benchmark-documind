@@ -1,0 +1,12 @@
+{
+  "min_interval_seconds": 25,
+  "rpm": 10,
+  "rpd": 100,
+  "tpm": 8000,
+  "tpd": 200000,
+  "max_attempts": 3,
+  "backoff_base_seconds": 5,
+  "backoff_max_seconds": 60,
+  "max_wait_seconds": 120,
+  "retry_network_errors": false
+}
