@@ -14,7 +14,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from src import generation_batch as batch
-from src.generation import Generator, GenerationError, ROOT, load_settings
+from src.generation import (Generator, GenerationError, ROOT, canonical, compatible_identities,
+                            load_compatible_record, load_settings, save_record)
 
 
 class BatchTests(unittest.TestCase):
@@ -144,6 +145,52 @@ class BatchTests(unittest.TestCase):
         batch.save_journal(path, journal)
         self.run_batch(live=True, limit=1, resume=True)
         self.assertEqual(self.factory.call_count, 1)
+
+    def test_previous_prompt_cache_reused_without_relabel_or_api_in_batch(self):
+        identity = lambda s, q: {"schema": 1, "question": q, "settings": deepcopy(s),
+                                "groq_sdk_version": "test", "artifact_sha256": {
+                                    "code/generation.py": "new-test-code", "corpus": "unchanged-test-corpus"}}
+        with patch("src.generation.compute_identity", side_effect=identity), \
+                patch("src.generation_batch.compute_identity", side_effect=identity):
+            generated = self.engine.run(self.questions[0]["question"], live=True)
+            record = deepcopy(generated["record"])
+            current = record["identity"]
+            record["identity"] = compatible_identities(current)[1]
+            record["messages"][0]["content"] = "Synthetic previous prompt fixture."
+            record.pop("record_sha256")
+            record["record_sha256"] = sha256(canonical(record)).hexdigest()
+            path = self.directory / (sha256(canonical(record["identity"])).hexdigest() + ".response.json")
+            save_record(path, record)
+            Path(generated["cache_path"]).unlink()  # Temporary test cache only.
+            before = path.read_bytes()
+            self.factory.reset_mock()
+            self.open_mock.reset_mock()
+            result = self.run_batch(live=True, limit=1)
+            self.factory.assert_not_called()
+            self.open_mock.assert_not_called()
+            journal = json.loads(Path(result["journal"]).read_text(encoding="utf-8"))
+            entry = journal["questions"]["Q01"]
+            self.assertTrue(entry["reused_previous_prompt"])
+            self.assertEqual(entry["response_prompt_version"], 1)
+            self.assertEqual(batch.load_saved_results(self.settings)[0]["record"], record)
+            self.assertEqual(path.read_bytes(), before)
+            # No bypass for any other setting, question, artifact or unknown old implementation.
+            for field in ("question", "temperature", "corpus", "code"):
+                changed = deepcopy(current)
+                if field == "question":
+                    changed["question"] += " changed"
+                elif field == "temperature":
+                    changed["settings"]["temperature"] += 0.1
+                elif field == "corpus":
+                    changed["artifact_sha256"]["corpus"] = "changed"
+                else:
+                    changed["settings"]["prompt_version"] = 99
+                with self.subTest(field=field), self.assertRaises(GenerationError):
+                    load_compatible_record(path, changed)
+            path.write_text("{}", encoding="utf-8")
+            with self.assertRaises(GenerationError):
+                self.engine.run(self.questions[0]["question"], live=True)
+            self.factory.assert_not_called()
 
     def test_interrupted_journal_write_preserves_saved_response(self):
         original = batch.save_journal

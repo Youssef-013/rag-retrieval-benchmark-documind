@@ -177,6 +177,46 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, "citations")
         self.assertFalse((self.directory / "responses").exists())
 
+    def test_valid_citation_is_exact_and_available(self):
+        self.assertEqual(citation_ids("Le fait est soutenu. [S1]", prepare_sources(self.passages)), ["S1"])
+
+    def test_nonexistent_citation_is_rejected_even_with_valid_citation(self):
+        with self.assertRaises(GenerationError) as caught:
+            citation_ids("Fait. [S1] [S4]", prepare_sources(self.passages))
+        self.assertEqual(caught.exception.code, "citations")
+
+    def test_missing_and_alternative_citation_formats_are_rejected(self):
+        for answer in ("Fait sans citation.", "Fait [1].", "Fait (Source 1).", "Fait [s1].",
+                       "Fait [S 1].", "Fait [S1, S2]."):
+            with self.subTest(answer=answer), self.assertRaises(GenerationError) as caught:
+                citation_ids(answer, prepare_sources(self.passages))
+            self.assertEqual(caught.exception.code, "citations")
+
+    def test_multiple_citations_are_deduplicated_in_source_order(self):
+        self.assertEqual(citation_ids("Fait. [S3] [S1] Autre fait. [S3] [S2]",
+                                      prepare_sources(self.passages)), ["S1", "S2", "S3"])
+
+    def test_insufficient_is_the_only_citation_free_exception(self):
+        self.assertEqual(citation_ids(INSUFFICIENT, prepare_sources(self.passages)), [])
+        self.assertEqual(citation_ids(INSUFFICIENT, []), [])
+        with self.assertRaises(GenerationError):
+            citation_ids(INSUFFICIENT + " Je ne sais pas.", prepare_sources(self.passages))
+
+    def test_prompt_explicit_citation_rules_available_labels_and_concrete_example(self):
+        for count in (0, 1, 3):
+            sources = prepare_sources(self.passages[:count])
+            system = build_messages("Question ?", sources)[0]["content"]
+            self.assertIn("Chaque affirmation factuelle", system)
+            self.assertIn("immédiatement", system)
+            self.assertIn("format exact", system)
+            self.assertIn("[1], (Source 1)", system)
+            self.assertIn("identifiant absent", system)
+            available = ", ".join(f"[S{i}]" for i in range(1, count + 1)) or "aucun"
+            self.assertIn("disponibles exclusivement : " + available + ".", system)
+            if count:
+                self.assertIn("Le dispositif utilise deux capteurs. [S1]", system)
+                self.assertIn("fait fictif à ne pas reprendre", system)
+
     def test_empty_truncated_or_malformed_response_not_saved(self):
         for content, finish in (("", "stop"), (None, "stop"), ("Début [S1]", "length")):
             self.response.choices[0].message.content = content
