@@ -1,4 +1,4 @@
-"""Shared, persistent Groq pacing with safe metadata only (standard library)."""
+"""Shared, persistent Gemini Free Tier pacing with safe metadata only (standard library)."""
 
 from copy import deepcopy
 from email.utils import parsedate_to_datetime
@@ -15,9 +15,7 @@ from uuid import uuid4
 POLICY_PATH = Path(__file__).resolve().parents[1] / "configs/generation_rate_limits.json"
 FIELDS = {"min_interval_seconds", "rpm", "rpd", "tpm", "tpd", "max_attempts",
           "backoff_base_seconds", "backoff_max_seconds", "max_wait_seconds", "retry_network_errors"}
-HEADER_NAMES = ("retry-after", "x-ratelimit-limit-requests", "x-ratelimit-limit-tokens",
-                "x-ratelimit-remaining-requests", "x-ratelimit-remaining-tokens",
-                "x-ratelimit-reset-requests", "x-ratelimit-reset-tokens")
+HEADER_NAMES = ("retry-after",)
 _SHARED = {}
 _LOCK = RLock()
 
@@ -37,11 +35,14 @@ def load_policy(path=POLICY_PATH):
         if name == "retry_network_errors":
             if type(value) is not bool:
                 raise ValueError("Invalid rate-limit policy")
+        elif name == "tpd" and value is None:
+            continue
         elif type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
             raise ValueError("Invalid rate-limit policy")
-    if (policy["min_interval_seconds"] < 25 or type(policy["max_attempts"]) is not int
+    if (type(policy["max_attempts"]) is not int
             or not 1 <= policy["max_attempts"] <= 10
-            or any(type(policy[k]) is not int for k in ("rpm", "rpd", "tpm", "tpd"))
+            or any(type(policy[k]) is not int for k in ("rpm", "rpd", "tpm"))
+            or (policy["tpd"] is not None and type(policy["tpd"]) is not int)
             or policy["backoff_max_seconds"] < policy["backoff_base_seconds"]):
         raise ValueError("Invalid rate-limit policy")
     return policy
@@ -92,32 +93,62 @@ def safe_headers(headers, now):
     return result
 
 
+def error_details(error):
+    value = getattr(error, "details", None)
+    return value if isinstance(value, (dict, list)) else {}
+
+
+def retry_information(error, now):
+    """Merge Retry-After with google.rpc.RetryInfo; never return an error body."""
+    response = getattr(error, "response", None)
+    result = safe_headers(getattr(response, "headers", None), now)
+    def visit(value):
+        if isinstance(value, dict):
+            if "retryDelay" in value:
+                delay = value["retryDelay"]
+                if isinstance(delay, dict):
+                    seconds = number(delay.get("seconds", 0))
+                    nanos = number(delay.get("nanos", 0))
+                    parsed = seconds + nanos / 1e9 if seconds is not None and nanos is not None else None
+                else:
+                    parsed = duration(delay, now)
+                if parsed is not None:
+                    result["retry-after"] = max(result.get("retry-after", 0), parsed)
+            for child in value.values():
+                visit(child)
+        elif isinstance(value, list):
+            for child in value:
+                visit(child)
+    visit(error_details(error))
+    return result
+
+
 def classify_error(error, headers=None):
-    status = getattr(error, "status_code", None)
+    status = getattr(error, "code", getattr(error, "status_code", None))
     if status in (401, 403):
         return "authentication"
     if status == 429:
-        # Inspect provider text in memory solely to choose a fixed code; never persist it.
-        body = getattr(error, "body", None)
-        text = json.dumps(body, ensure_ascii=True) if isinstance(body, (dict, list)) else ""
-        text = text.upper()
-        headers = headers or {}
-        if re.search(r"\b(RPD|TPD)\b|PER DAY|DAILY", text) or headers.get("x-ratelimit-remaining-requests") == 0:
+        # Quota identifiers/dimensions distinguish daily exhaustion from transient caps.
+        text = json.dumps(error_details(error), ensure_ascii=True).upper()
+        if re.search(r"PER_?DAY|PER DAY|DAILY|\bRPD\b|\bTPD\b", text):
             return "daily_quota"
-        if re.search(r"\b(TPM|ITPM|OTPM)\b|TOKENS PER MINUTE", text) or headers.get("x-ratelimit-remaining-tokens") == 0:
+        if re.search(r'"QUOTAVALUE"\s*:\s*"?0(?:"|[,}])|LIMIT[: ]+0\b', text):
+            return "quota_exhausted"
+        if re.search(r"TOKENS.*PER_?MINUTE|INPUT_TOKEN|\bTPM\b", text):
             return "rate_limit_tpm"
-        if re.search(r"\bRPM\b|REQUESTS PER MINUTE", text):
+        if re.search(r"REQUESTS.*PER_?MINUTE|\bRPM\b", text):
             return "rate_limit_rpm"
         return "rate_limit_unknown"
-    if isinstance(error, TimeoutError) or type(error).__name__ == "APITimeoutError":
+    names = {base.__name__ for base in type(error).__mro__}
+    if isinstance(error, TimeoutError) or any("Timeout" in name for name in names):
         return "timeout"
-    if isinstance(error, ConnectionError) or type(error).__name__ == "APIConnectionError":
+    if isinstance(error, ConnectionError) or names & {"ConnectError", "NetworkError", "RemoteProtocolError"}:
         return "network"
     return "api"
 
 
 class RateLimiter:
-    """One sequential writer per state file; reserve attempts before contacting Groq."""
+    """One sequential writer per state file; reserve attempts before contacting Gemini."""
 
     def __init__(self, state_path, policy=None, *, clock=None, sleep=None):
         self.path = Path(state_path)
@@ -128,18 +159,12 @@ class RateLimiter:
 
     def read(self):
         if not self.path.exists():
-            return {"version": 1, "events": [], "next_allowed": 0, "daily_until": 0,
-                    "tokens_remaining": None, "tokens_reset": 0, "token_limit": None,
-                    "requests_remaining": None, "requests_reset": 0, "request_limit": None}
+            return {"version": 2, "events": [], "next_allowed": 0, "daily_until": 0}
         try:
             state = json.loads(self.path.read_text(encoding="utf-8"))
-            if set(state) != {"version", "events", "next_allowed", "daily_until", "tokens_remaining",
-                              "tokens_reset", "token_limit", "requests_remaining", "requests_reset", "request_limit"} or state["version"] != 1:
+            if set(state) != {"version", "events", "next_allowed", "daily_until"} or state["version"] != 2:
                 raise ValueError()
-            if any(number(state[k]) is None for k in ("next_allowed", "daily_until", "tokens_reset", "requests_reset")):
-                raise ValueError()
-            if any(state[k] is not None and number(state[k]) is None for k in
-                   ("tokens_remaining", "token_limit", "requests_remaining", "request_limit")):
+            if any(number(state[k]) is None for k in ("next_allowed", "daily_until")):
                 raise ValueError()
             for event in state["events"]:
                 if (set(event) != {"id", "at", "tokens"} or not re.fullmatch(r"[0-9a-f]{32}", event["id"])
@@ -168,18 +193,14 @@ class RateLimiter:
         state["events"] = [e for e in state["events"] if e["at"] > now - 86400]
         if state["daily_until"] > now:
             raise RateLimitFailure("daily_quota", state["daily_until"] - now)
-        if state["requests_remaining"] == 0 and state["requests_reset"] > now:
-            raise RateLimitFailure("daily_quota", state["requests_reset"] - now)
-        rpd = min(self.policy["rpd"], state["request_limit"]) if state["request_limit"] is not None else self.policy["rpd"]
-        if len(state["events"]) >= rpd or sum(e["tokens"] for e in state["events"]) + tokens > self.policy["tpd"]:
+        if len(state["events"]) >= self.policy["rpd"] or (
+                self.policy["tpd"] is not None and sum(e["tokens"] for e in state["events"]) + tokens > self.policy["tpd"]):
             raise RateLimitFailure("daily_quota")
-        tpm = min(self.policy["tpm"], state["token_limit"]) if state["token_limit"] is not None else self.policy["tpm"]
+        tpm = self.policy["tpm"]
         if tokens > tpm:
             raise RateLimitFailure("token_budget")
         minute = [e for e in state["events"] if e["at"] > now - 60]
         deadline = state["next_allowed"]
-        if state["tokens_reset"] > now and state["tokens_remaining"] is not None and state["tokens_remaining"] < tokens:
-            deadline = max(deadline, state["tokens_reset"])
         while len(minute) >= self.policy["rpm"] or sum(e["tokens"] for e in minute) + tokens > tpm:
             deadline = max(deadline, minute.pop(0)["at"] + 60)
         delay = max(0, deadline - now)
@@ -197,12 +218,6 @@ class RateLimiter:
         event = {"id": uuid4().hex, "at": now, "tokens": tokens}
         state["events"].append(event)
         state["next_allowed"] = now + self.policy["min_interval_seconds"]
-        if state["tokens_reset"] <= now:
-            state["tokens_remaining"] = None
-        elif state["tokens_remaining"] is not None:
-            state["tokens_remaining"] = max(0, state["tokens_remaining"] - tokens)
-        if state["requests_remaining"] is not None:
-            state["requests_remaining"] = max(0, state["requests_remaining"] - 1)
         self.save(state)
         return event["id"], waited
 
@@ -210,21 +225,8 @@ class RateLimiter:
         state = self.read()
         now = self.clock()
         delay = max(headers.get("retry-after", 0), backoff)
-        if "x-ratelimit-limit-tokens" in headers:
-            state["token_limit"] = headers["x-ratelimit-limit-tokens"]
-        if "x-ratelimit-limit-requests" in headers:
-            state["request_limit"] = headers["x-ratelimit-limit-requests"]
-        if "x-ratelimit-remaining-tokens" in headers:
-            state["tokens_remaining"] = headers["x-ratelimit-remaining-tokens"]
-            state["tokens_reset"] = now + headers.get("x-ratelimit-reset-tokens", 60)
-        if "x-ratelimit-remaining-requests" in headers:
-            state["requests_remaining"] = headers["x-ratelimit-remaining-requests"]
-            state["requests_reset"] = now + headers.get("x-ratelimit-reset-requests", 86400)
-        if headers.get("x-ratelimit-remaining-tokens") == 0 or code == "rate_limit_tpm":
-            delay = max(delay, headers.get("x-ratelimit-reset-tokens", 60))
-        if headers.get("x-ratelimit-remaining-requests") == 0 or code == "daily_quota":
-            state["daily_until"] = max(state["daily_until"], now + max(
-                headers.get("retry-after", 0), headers.get("x-ratelimit-reset-requests", 86400)))
+        if code in ("daily_quota", "quota_exhausted"):
+            state["daily_until"] = max(state["daily_until"], now + max(headers.get("retry-after", 0), 86400))
         state["next_allowed"] = max(state["next_allowed"], now + delay)
         self.save(state)
 
@@ -250,7 +252,7 @@ class RateLimiter:
                 except Exception as error:
                     elapsed += max(0, self.clock() - start)
                     response = getattr(error, "response", None)
-                    headers = safe_headers(getattr(response, "headers", None), self.clock())
+                    headers = retry_information(error, self.clock())
                     code = classify_error(error, headers)
                     backoff = min(self.policy["backoff_max_seconds"],
                                   self.policy["backoff_base_seconds"] * 2 ** (attempt - 1))
@@ -261,7 +263,7 @@ class RateLimiter:
                         raise RateLimitFailure(code) from None
                     continue
                 elapsed += max(0, self.clock() - start)
-                self.observe(safe_headers(getattr(response, "headers", None), self.clock()))
+                self.observe(safe_headers(getattr(getattr(response, "sdk_http_response", None), "headers", None), self.clock()))
                 return response, {"attempts": attempt, "wait_seconds": waited,
                                   "api_seconds": elapsed, "request_id": request_id}
 
