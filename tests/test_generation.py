@@ -100,7 +100,7 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual([r["text"] for r in payload["passages_sources"]], [r["text"] for r in self.passages])
         self.assertEqual([r["citation_id"] for r in payload["passages_sources"]], ["S1", "S2", "S3"])
 
-    def test_v4_prompt_combines_evidence_without_external_knowledge(self):
+    def test_v5_prompt_combines_evidence_without_external_knowledge(self):
         record = self.generator.run("Comparer les principes A et B ?")["record"]
         system = record["messages"][0]["content"]
         for instruction in ("chaque composante de la question séparément",
@@ -112,39 +112,53 @@ class GenerationTests(unittest.TestCase):
                             "une information indispensable est réellement absente",
                             "Ne complète jamais une information manquante avec des connaissances externes"):
             self.assertIn(instruction, system)
-        self.assertEqual(record["identity"]["settings"]["prompt_version"], 4)
+        self.assertEqual(record["identity"]["settings"]["prompt_version"], 5)
         self.factory.assert_not_called()
 
-    def test_only_integer_prompt_version_four_can_generate(self):
-        self.assertEqual(validate_settings(self.settings)["prompt_version"], 4)
-        for value in (3, 5, 4.0, True, "4", None):
+    def test_complementary_sources_prompt_and_cited_response_with_mock_client(self):
+        self.response.candidates[0].content.parts[0].text = "Premier principe. [S2] Second principe. [S3]"
+        record = self.generator.run("Comparer les deux principes ?", live=True)["record"]
+        system = self.client.models.generate_content.call_args.kwargs["config"]["system_instruction"]
+        self.assertIn("informations complémentaires nécessaires à la réponse", system)
+        self.assertIn("combine-les explicitement et cite chaque affirmation", system)
+        self.assertIn("ne t'abstiens pas au seul motif", system)
+        self.assertIn("informations sont réparties entre plusieurs passages", system)
+        self.assertEqual(record["status"], "generated")
+        self.assertEqual(record["cited_source_ids"], ["S2", "S3"])
+        self.retriever.search.assert_called_once_with("Comparer les deux principes ?", k=3)
+
+    def test_only_integer_prompt_version_five_can_generate(self):
+        self.assertEqual(validate_settings(self.settings)["prompt_version"], 5)
+        for value in (3, 4, 6, 5.0, True, "5", None):
             with self.subTest(value=value), self.assertRaises(GenerationError) as caught:
                 validate_settings({**self.settings, "prompt_version": value})
             self.assertEqual(caught.exception.code, "configuration")
 
-    def test_v3_response_is_preserved_readable_and_never_reused_as_v4(self):
-        question = "Question identique entre versions ?"
-        legacy = deepcopy(self.generator.run(question)["record"])
-        legacy["identity"]["settings"]["prompt_version"] = 3
-        legacy["messages"][0]["content"] = "Prompt v3 synthétique réservé au test."
-        legacy.update(mode="live", api_called=True, status="generated",
-                      answer="Ancienne réponse synthétique. [S1]", cited_source_ids=["S1"],
-                      model_returned=self.settings["model"])
-        legacy.pop("record_sha256")
-        legacy["record_sha256"] = sha256(canonical(legacy)).hexdigest()
-        old_path = self.directory / "responses" / (sha256(canonical(legacy["identity"])).hexdigest() + ".response.json")
-        save_record(old_path, legacy)
-        preserved = old_path.read_bytes()
-        current = Generator(self.settings, client_factory=self.factory).run(question)
-        self.assertFalse(current["reused"])
-        self.assertEqual(current["record"]["status"], "preview")
-        self.assertNotEqual(sha256(canonical(current["record"]["identity"])).hexdigest(), old_path.name.split(".")[0])
-        with self.assertRaises(GenerationError) as caught:
-            load_record(old_path, current["record"]["identity"])
-        self.assertEqual(caught.exception.code, "cache")
-        self.assertEqual(load_record(old_path, legacy["identity"]), legacy)
-        self.assertEqual(old_path.read_bytes(), preserved)
-        self.factory.assert_not_called()
+    def test_v3_and_v4_responses_are_preserved_and_never_reused_as_v5(self):
+        for legacy_version in (3, 4):
+            with self.subTest(legacy_version=legacy_version):
+                question = "Question identique entre versions ?"
+                legacy = deepcopy(self.generator.run(question)["record"])
+                legacy["identity"]["settings"]["prompt_version"] = legacy_version
+                legacy["messages"][0]["content"] = "Prompt historique synthétique réservé au test."
+                legacy.update(mode="live", api_called=True, status="generated",
+                              answer="Ancienne réponse synthétique. [S1]", cited_source_ids=["S1"],
+                              model_returned=self.settings["model"])
+                legacy.pop("record_sha256")
+                legacy["record_sha256"] = sha256(canonical(legacy)).hexdigest()
+                old_path = self.directory / "responses" / (sha256(canonical(legacy["identity"])).hexdigest() + ".response.json")
+                save_record(old_path, legacy)
+                preserved = old_path.read_bytes()
+                current = Generator(self.settings, client_factory=self.factory).run(question)
+                self.assertFalse(current["reused"])
+                self.assertEqual(current["record"]["status"], "preview")
+                self.assertNotEqual(sha256(canonical(current["record"]["identity"])).hexdigest(), old_path.name.split(".")[0])
+                with self.assertRaises(GenerationError) as caught:
+                    load_record(old_path, current["record"]["identity"])
+                self.assertEqual(caught.exception.code, "cache")
+                self.assertEqual(load_record(old_path, legacy["identity"]), legacy)
+                self.assertEqual(old_path.read_bytes(), preserved)
+                self.factory.assert_not_called()
 
     def test_live_uses_requested_model_parameters_and_safe_saved_fields(self):
         result = self.generator.run("Question de test ?", live=True)

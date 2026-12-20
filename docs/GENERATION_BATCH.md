@@ -28,15 +28,15 @@ pas d'état de quota et ne génère pas de réponse. Les previews ont `answer=nu
 
 ## Sauvegarde et reprise
 
-Le prompt actif est v4 : les informations de plusieurs passages peuvent être
+Le prompt actif est v5 : les informations de plusieurs passages peuvent être
 réunies après examen de chaque composante de la question, sans connaissances
 externes et avec les mêmes règles de citations. Une information indispensable
 absente de l'ensemble du contexte justifie l'abstention.
-La version fait partie de l'identité : le batch v4 est distinct du batch v3.
-Les réponses, journaux et évaluations humaines v3 restent inchangés et disponibles
-dans leur répertoire initial ; `--resume` ne les importe pas dans le lot v4.
-Un futur `--live` sur v4 peut donc appeler Gemini même pour une question traitée
-en v3. Aucun appel réel n'a été lancé pour ce changement de prompt.
+La version fait partie de l'identité : le batch v5 est distinct des batches v3 et v4.
+Les réponses, journaux et évaluations humaines v3 et v4 restent inchangés et disponibles
+dans leur répertoire initial ; `--resume` ne les importe pas dans le lot v5.
+Un futur `--live` sur v5 peut donc appeler Gemini même pour une question traitée
+en v3 ou v4. Aucun appel réel n'a été lancé pour ce changement de prompt.
 
 Chaque succès est enregistré immédiatement avant la question suivante dans
 `results/generation/gemini/<identité>.response.json`, de façon atomique.

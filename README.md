@@ -384,18 +384,20 @@ save. Reference answers/annotations are never sent to the model. Citations must
 use available `[S1]`–`[S3]` labels; exact context-insufficiency abstention remains
 allowed. Syntax checks do not establish semantic faithfulness.
 
-**Prompt v4** examines each part of a question and explicitly combines evidence
+**Prompt v5** examines each part of a question and explicitly combines evidence
 across passages into a cited synthesis. Abstention is reserved for an essential
 fact missing from the entire context; external knowledge remains forbidden.
+Version 5 explicitly requires complementary facts to be combined and forbids
+abstention solely because those facts occur in separate passages.
 E5/S3, Top-3 and citation validation are unchanged. Version, code and configuration
-hashes create separate response and batch identities: v3 responses, journals and
-human reviews remain available unchanged and are never reused as v4 output.
-`--resume` targets the current v4 identity. A future explicit `--live` run may
-therefore generate new answers for questions already answered under v3.
+hashes create separate response and batch identities: v3/v4 responses, journals and
+human reviews remain available unchanged and are never reused as v5 output.
+`--resume` targets the current v5 identity. A future explicit `--live` run may
+therefore generate new answers for questions already answered under v3 or v4.
 No real generation was run to assess this prompt change; improved answer quality
 has not been measured. See [versioning details](docs/GENERATION_GUIDE.md).
-Validation: all **153 tests passed offline**; all 20 archived Gemini v3 responses
-were verified with their original identities and preserved byte for byte.
+Validation: all **154 tests passed offline**. Tests verify that v3 and v4 caches
+and journals are preserved and cannot be reused under the v5 identity.
 
 Copy `.env.example` to `.env` only if the file does not exist, then replace its
 placeholder once with your key. The loader reads only `GEMINI_API_KEY`, never

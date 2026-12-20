@@ -83,7 +83,7 @@ def validate_settings(settings):
     expected = {"schema_version", "retrieval_config", "retrieval_model", "chunking_configuration", "top_k",
                 "provider", "tier", "model", *PARAMETERS, "timeout_seconds", "cache_dir", "prompt_version"}
     if (set(settings) != expected or settings["schema_version"] != 2
-            or type(settings["prompt_version"]) is not int or settings["prompt_version"] != 4
+            or type(settings["prompt_version"]) is not int or settings["prompt_version"] != 5
             or settings["retrieval_model"] != "e5" or settings["chunking_configuration"] != "S3"
             or type(settings["top_k"]) is not int or settings["top_k"] != 3
             or settings["provider"] != "gemini" or settings["tier"] != "free"
@@ -179,6 +179,9 @@ def build_messages(question, sources):
         "sont présentes, construis une réponse synthétique qui répond à chaque composante, avec les citations "
         "correspondantes. Appuie-toi sur le contenu réel des passages, même si l'information utile figure "
         "dans une explication, un exemple ou une limitation plutôt que dans une définition. "
+        "Lorsque plusieurs sources apportent des informations complémentaires nécessaires à la réponse, "
+        "combine-les explicitement et cite chaque affirmation ; ne t'abstiens pas au seul motif que ces "
+        "informations sont réparties entre plusieurs passages. "
         "N’ajoute aucune connaissance externe ni source inventée. Chaque affirmation factuelle doit être suivie "
         "immédiatement d'au moins une citation du passage qui la soutient. Le format exact est [S1], [S2] ou [S3], "
         "avec S majuscule, sans espace et un identifiant par paire de crochets. Identifiants disponibles exclusivement : "
