@@ -1,0 +1,64 @@
+\section{Introduction générale}
+L'accès à des documents techniques ne suffit pas à produire une réponse vérifiable. Une recherche lexicale peut manquer une reformulation, tandis qu'un modèle génératif peut produire un texte plausible sans preuve documentaire. Le Retrieval-Augmented Generation associe une recherche de passages à une génération conditionnée par ces passages. Sa qualité dépend donc d'abord de ce qui est extrait, représenté et retrouvé.
+
+Le sujet officiel\cite{sujet} pose la question suivante : \emph{comment le choix de la technique de chunking et du modèle d'embedding influence-t-il la pertinence des passages récupérés dans un système RAG ?} DocuMind y répond par une démarche progressive : préparation d'un corpus cohérent, comparaison de découpages, représentation vectorielle, recherche exacte, annotations indépendantes des chunks, évaluation puis génération. Les huit exercices conservent leurs intitulés et leur ordre officiels.
+
+\subsection{Objectifs et périmètre}
+Le premier objectif est de comparer quatre familles de découpage : caractères, mots, phrases et paragraphes. Treize variantes permettent d'observer l'effet des tailles et du chevauchement. Le deuxième objectif concerne trois modèles d'embedding : MiniLM, multilingual-E5-base et BGE-M3. Leur comparaison porte sur la qualité du retrieval, mais aussi sur les dimensions, la troncature et les coûts observés. Le troisième objectif examine si les passages sélectionnés permettent de générer une réponse courte, fidèle et citée.
+
+Le protocole principal fixe le corpus, les vingt questions, K=5 et IndexFlatIP. La génération constitue une étape distincte à Top-3, conformément au schéma de l'exercice 8. Il serait incorrect de présenter un Recall@5 comme une garantie de disponibilité de toutes les preuves dans trois passages. Les essais complémentaires sont exploratoires et ne remplacent pas le protocole principal.
+
+\subsection{Démarche et contributions}
+Le projet fournit un corpus avec provenance, des chunks à positions exactes, des vecteurs et index réutilisables, un Ground Truth au niveau des documents et des journaux expérimentaux. Cette chaîne permet de distinguer une erreur de sélection documentaire, une insuffisance d'annotation et une mauvaise utilisation du contexte par le générateur. Les vingt dossiers de génération reproduits en annexe rendent les conclusions auditables.
+
+Le rapport est autonome : il contient les méthodes, résultats essentiels, réponses aux questions du professeur et limites. Les notebooks\cite{notebooks} restent les supports exécutables détaillés. Le complément antérieur consacré à l'exercice 8 est intégré dans les annexes sous la forme du tableau individuel et des vingt réponses intégrales, sans remplacer les sept premiers exercices.
+
+\subsection{Lecture des résultats}
+Les mesures décrivent cette machine, ces sessions, ce corpus et ce jeu réduit de questions. Elles n'établissent ni une supériorité universelle d'un modèle, ni la significativité d'un écart. Aucun intervalle de confiance, test statistique, score RAGAS ou jugement humain final des réponses n'est inventé. La distinction entre approbation du Ground Truth et validation des notes de génération est maintenue dans tout le document.
+
+\clearpage
+\section{Fondements théoriques et architecture du système RAG}
+\subsection{Du document à la réponse sourcée}
+Le corpus est l'ensemble des documents de référence. Le preprocessing retire le bruit technique tout en préservant le sens. Le chunking définit les unités candidates à la recherche ; il modifie la quantité de contexte contenue dans une unité et le nombre de vecteurs à parcourir. Un embedding transforme ensuite chaque passage et chaque requête en vecteur dense. La proximité vectorielle sert à classer les passages, sans produire elle-même de réponse.
+
+Le générateur reçoit uniquement la question et les passages retenus. Il doit les utiliser comme sources, citer leurs identifiants et s'abstenir lorsque le contexte ne contient pas un élément indispensable. Une réponse peut être grammaticalement correcte mais incomplète ; un passage peut être proche de la question sans contenir le fait recherché. Les évaluations du retrieval et de la génération restent donc séparées.
+
+\begin{figure}[htbp]
+\centering
+\fbox{\begin{minipage}{0.91\linewidth}\centering
+\textbf{Construction hors ligne}\\[0.35em]
+15 articles TXT + manifeste $\longrightarrow$ nettoyage conservateur\\
+$\longrightarrow$ 13 découpages $\longrightarrow$ 3 encodeurs\\
+$\longrightarrow$ 39 ensembles de vecteurs normalisés\\
+$\longrightarrow$ 39 index FAISS + correspondances ordonnées\\[0.8em]
+\textbf{Évaluation du retrieval}\\[0.35em]
+20 questions + 40 références source $\longrightarrow$ 60 vecteurs de requêtes\\
+$\longrightarrow$ 780 recherches à K=5 $\longrightarrow$ P@5, R@5, MRR, temps\\[0.8em]
+\textbf{Génération étudiée}\\[0.35em]
+Question $\longrightarrow$ E5/S3/Top-3 $\longrightarrow$ contexte cité\\
+$\longrightarrow$ Gemini v3 $\longrightarrow$ réponse + évaluation assistée
+\end{minipage}}
+\caption{Architecture réellement mise en œuvre dans DocuMind. La génération est distincte de la comparaison des 39 index.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Similarité, normalisation et recherche exacte}
+Pour deux vecteurs non nuls $x$ et $y$, la similarité cosinus est :
+\[
+\operatorname{cos}(x,y)=\frac{x^\top y}{\|x\|_2\|y\|_2}.
+\]
+Lorsque les deux vecteurs sont normalisés, leur produit scalaire est égal au cosinus. IndexFlatIP classe donc directement les produits scalaires décroissants. Il réalise ici une recherche exhaustive sur des vecteurs denses : aucune approximation de voisinage n'est introduite. Le score ne constitue pas une probabilité et ne fournit pas un seuil de vérité commun aux modèles.
+
+La dimension dépend du modèle ; les index de dimensions différentes ne sont pas interchangeables. La cohérence document--requête inclut l'identifiant du modèle, sa révision, le tokenizer, les préfixes éventuels et la normalisation. E5 impose \texttt{passage: } pour les documents et \texttt{query: } pour la recherche. BGE-M3 est utilisé uniquement dans son mode dense ; ses possibilités sparse et multi-vector ne sont pas expérimentées.
+
+\subsection{Architecture logicielle et reproductibilité}
+Les modules de \path{src/} suivent les étapes du sujet : \texttt{preprocessing}, \texttt{chunking}, \texttt{embeddings}, \texttt{retrieval}, \texttt{experiments}, \texttt{evaluation}, \texttt{analysis}, puis \texttt{generation} et son exécution batch. Les paramètres sont externalisés dans \path{configs/}. Les JSON conservent les identités, positions et empreintes ; les CSV portent les agrégats ; les notebooks présentent les résultats avec leur contexte méthodologique.
+
+L'environnement documenté utilise Python 3.10.3 dans la \texttt{.venv} locale, CPU, quatre threads et des lots d'encodage de seize textes. Les versions consignées sont notamment NumPy 2.2.6, Sentence Transformers 6.3.0 et FAISS CPU 1.16.0. Ces versions constituent la provenance du projet, sans prétendre à une équivalence avec un autre environnement. Les modèles sont chargés depuis le cache local avec \texttt{local\_files\_only=True}.
+
+Les validations portent sur les formes, types, normes, identifiants ordonnés, positions, métadonnées et empreintes. Les caches de génération incluent la question, la configuration, le fournisseur, le modèle, le prompt et les artefacts de code. Des résultats de prompts v3, v4 et v5 ne sont donc pas confondus. Les clés ne figurent pas dans le rapport. Aucun modèle d'embedding ni appel à l'API de génération du projet n'a été sollicité pour cette synthèse des archives.
+
+\subsection{Trois niveaux de qualité à distinguer}
+La qualité de représentation concerne ce que le vecteur conserve du texte : un contexte tronqué peut perdre une phrase importante avant toute recherche. La qualité du retrieval concerne le classement des candidats : un encodage valide peut conduire à un Top-K redondant ou incomplet. Enfin, la qualité de génération concerne l'utilisation des passages : même deux preuves présentes ne garantissent pas une synthèse correcte. L'analyse doit identifier le niveau de défaillance avant de recommander une modification.
+
+Un index plat stocke environ $4Nd$ octets de valeurs pour $N$ vecteurs float32 de dimension $d$, et une recherche exhaustive compare la requête à ces $N$ vecteurs. Cette simplicité convient au corpus étudié et évite d'ajouter un paramètre d'approximation à la comparaison. La latence totale d'une réponse reste plus large : encodage de la question, lecture éventuelle des artefacts, recherche, construction du contexte, attente et appel génératif ont des coûts différents. Les mesurer séparément permet de ne pas attribuer au moteur vectoriel une durée due au modèle ou au service distant.

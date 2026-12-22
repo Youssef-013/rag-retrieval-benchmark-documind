@@ -1,0 +1,15 @@
+\begin{table}[!htbp]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Effet observé de la taille à overlap nul : après moins avant.}\label{tab:size}
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Modèle & Avant & Après & $\Delta$ P@5 & $\Delta$ R@5 & $\Delta$ MRR\\\midrule
+minilm & C1 & C2 & 0,0400 & 0,2333 & 0,0775\\
+e5 & C1 & C2 & 0,0100 & 0,1750 & 0,0125\\
+bge\_m3 & C1 & C2 & 0,0500 & 0,3000 & 0,1667\\
+minilm & W1 & W2 & -0,0100 & -0,0917 & -0,1050\\
+e5 & W1 & W2 & 0,0200 & 0,1167 & 0,0333\\
+bge\_m3 & W1 & W2 & 0,0500 & 0,1583 & 0,0442\\
+minilm & S1 & S2 & 0,0700 & 0,2417 & 0,0675\\
+e5 & S1 & S2 & 0,0100 & 0,0000 & -0,0208\\
+bge\_m3 & S1 & S2 & 0,0000 & -0,0167 & 0,0708\\
+\bottomrule\end{tabular}\end{table}
