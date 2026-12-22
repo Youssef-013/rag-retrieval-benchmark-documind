@@ -20,7 +20,7 @@ from IPython.core.formatters import DisplayFormatter
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--notebook", choices=("06_evaluation", "07_analysis"), default="06_evaluation")
+    parser.add_argument("--notebook", choices=("06_evaluation", "07_analysis", "08_generation"), default="06_evaluation")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     path = root / "notebooks" / (args.notebook + ".ipynb")
