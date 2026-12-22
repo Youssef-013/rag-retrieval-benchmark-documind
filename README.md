@@ -369,6 +369,23 @@ any following exercise. Without Matplotlib, CSV analysis remains available with
 
 ## Exercise 8 — Gemini Free Tier generation and human review preparation
 
+The complete academic report covers Exercises 1–8:
+[LaTeX source](report/main.tex), [final PDF](report/DocuMind_Rapport_Final.pdf),
+and [build and verification guide](report/README.md). The 54-page PDF includes
+the GitHub repository link, authentic screenshots and all 20 archived answers.
+Final local verification on 22 December 2026 passed all **177 tests offline**;
+no API request, corpus encoding or index reconstruction was performed.
+
+The [archived DocuMind generation evaluation](docs/GENERATION_EVALUATION.md) is
+available in `notebooks/08_generation.ipynb` and `results/exercise8/`.
+The main sample is explicitly pinned to the completed **Gemini v3 / E5 / S3 /
+Top-3 batch of 20 questions**, independent of the active configuration. It contains
+17 answers and 3 abstentions (85% answer rate), using 39,813 recorded tokens.
+Seven assisted criteria, category summaries, four figures and saved evidence
+are available. **Human validation remains pending**; assisted ratings are not
+human approval. W2, W3, Top-10 and MMR evidence is reported separately, with missing
+generation runs stated explicitly. No new API request or retrieval was run.
+
 An isolated [adaptive retrieval experiment](docs/ADAPTIVE_RETRIEVAL_FINDINGS.md)
 compares Top-3, Top-10 and Top-10 → MMR-3 (lambda=0.5) on Q17–Q19. It reuses
 saved E5 question/chunk vectors and the S3 index without loading a model or
@@ -381,7 +398,8 @@ The sole LLM provider is **Gemini Developer API**, using the official
 `google-genai==1.75.0` SDK and configured model **`gemini-3.5-flash-lite`**.
 Google's [current pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
 lists free input/output for this model. Its availability to this specific project
-has not been tested live. Use a Free Tier project in AI Studio, without enabling
+was not tested live during the migration; saved responses are now evaluated above.
+Use a Free Tier project in AI Studio, without enabling
 billing. The API key alone cannot prove a project's billing tier; the SDK has no
 parameter that forces free billing. There is no paid-provider/model fallback,
 Vertex AI, external tool, grounding or server-side batch API.
@@ -430,9 +448,9 @@ active API attempts from waiting; cached reads consume no API request.
 
 The SDK was installed in the local environment for this migration. All **149
 project tests passed**, including mocked SDK requests, credentials, citations,
-quotas, cache and batch recovery. No real Gemini call has been made. The notebook
-only reads saved Gemini results, has no automatic API/retrieval cell and remains
-unexecuted. Human scores remain blank. Corpus, embeddings, indexes and previous
+quotas, cache and batch recovery. That migration used no real Gemini call. The notebook
+now reads the archived v3 evaluation, with no automatic API/retrieval cell.
+Historical human grids remain unchanged. Corpus, embeddings, indexes and previous
 retrieval evaluations are unchanged.
 
 ```powershell
