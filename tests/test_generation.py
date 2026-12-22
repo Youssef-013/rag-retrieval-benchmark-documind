@@ -100,6 +100,61 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual([r["text"] for r in payload["passages_sources"]], [r["text"] for r in self.passages])
         self.assertEqual([r["citation_id"] for r in payload["passages_sources"]], ["S1", "S2", "S3"])
 
+    def test_top10_context_and_citation_reach_mocked_llm_without_truncation(self):
+        passages = []
+        for i in range(1, 11):
+            hit = deepcopy(self.passages[(i - 1) % 3])
+            hit.update(rank=i, id=f"top10-fixture-{i}")
+            passages.append(hit)
+        self.retriever.search.return_value = passages
+        settings = {**self.settings, "top_k": 10}
+        self.response.candidates[0].content.parts[0].text = "Premier fait. [S1] Autre fait. [S10]"
+        result = Generator(settings, client_factory=self.factory).run("Question Top-10 ?", live=True)
+        record = result["record"]
+        self.retriever.search.assert_called_once_with("Question Top-10 ?", k=10)
+        self.assertEqual(len(record["sources"]), 10)
+        self.assertEqual(record["cited_source_ids"], ["S1", "S10"])
+        call = self.client.models.generate_content.call_args.kwargs
+        payload = json.loads(call["contents"])
+        self.assertEqual(payload["passages_sources"], record["sources"])
+        self.assertEqual([s["text"] for s in record["sources"]], [p["text"] for p in passages])
+        self.assertIn("[S9] ou [S10]", call["config"]["system_instruction"])
+        self.assertEqual(citation_ids("Fait. [S10] [S2]", record["sources"]), ["S2", "S10"])
+        with self.assertRaises(GenerationError):
+            citation_ids("Fait. [S11]", record["sources"])
+
+    def test_top3_and_top10_propagate_to_real_synthetic_faiss_index(self):
+        import numpy as np
+        from src.retrieval import Retriever, make_index
+        vectors = np.eye(10, dtype=np.float32)
+        chunks = [{"id": f"synthetic-{i}", "document_id": i, "text": "Fixture",
+                   "start_char": 0, "end_char": 7,
+                   "source_metadata": {"title": "Synthetic", "url": "https://example.invalid"}}
+                  for i in range(10)]
+        index, _ = make_index(vectors)  # Only a new synthetic in-memory test index.
+        for k in (3, 10):
+            with self.subTest(k=k):
+                encoder = Mock()
+                encoder.encode.return_value = vectors[:1]
+                retriever = Retriever(index, chunks, {"dimension": 10},
+                                      {"models": {"e5": {"query_prefix": "query: "}}}, "e5", encoder)
+                self.open_mock.return_value = retriever
+                record = Generator({**self.settings, "top_k": k}, client_factory=self.factory).run("Question ?")["record"]
+                self.assertEqual(len(record["sources"]), k)
+                self.assertEqual([s["citation_id"] for s in record["sources"]], [f"S{i}" for i in range(1, k+1)])
+        self.factory.assert_not_called()
+
+    def test_top10_allows_fewer_available_passages_and_checks_configured_limit(self):
+        settings = {**self.settings, "top_k": 10}
+        record = Generator(settings, client_factory=self.factory).run("Petit index ?")["record"]
+        self.retriever.search.assert_called_once_with("Petit index ?", k=10)
+        self.assertEqual(len(record["sources"]), 3)
+        self.assertIn("Le format exact est [S1], [S2] ou [S3],", record["messages"][0]["content"])
+        for k in (0, 5, 11, True, 10.0):
+            with self.assertRaises(GenerationError):
+                prepare_sources(self.passages, top_k=k)
+        self.factory.assert_not_called()
+
     def test_v5_prompt_combines_evidence_without_external_knowledge(self):
         record = self.generator.run("Comparer les principes A et B ?")["record"]
         system = record["messages"][0]["content"]
@@ -454,6 +509,33 @@ class GenerationTests(unittest.TestCase):
         self.assertIs(actual, self.retriever)
         opener.assert_called_once_with({"fixture": 1}, model_key="e5", configuration_id="S3")
 
+    def test_w3_configuration_cache_and_top_three_preview_without_api(self):
+        settings = load_settings(ROOT / "configs/generation_w3.json")
+        self.assertEqual(settings["chunking_configuration"], "W3")
+        self.assertEqual(settings["top_k"], 3)
+        self.assertEqual(settings["prompt_version"], 5)
+        self.assertEqual(settings["model"], self.settings["model"])
+        self.assertEqual(settings["cache_dir"], "results/generation/gemini_w3")
+        production = load_settings()
+        self.assertNotEqual(settings["cache_dir"], production["cache_dir"])
+        self.assertEqual(production["chunking_configuration"], "S3")
+        self.assertEqual(production["top_k"], 3)
+        with self.assertRaises(GenerationError):
+            validate_settings({**settings, "top_k": 10})
+        settings["cache_dir"] = str(self.directory / "w3")
+        record = Generator(settings, client_factory=self.factory).run("Question W3 ?")["record"]
+        self.retriever.search.assert_called_once_with("Question W3 ?", k=3)
+        self.assertEqual(len(record["sources"]), 3)
+        self.assertEqual(record["identity"]["settings"]["chunking_configuration"], "W3")
+        self.factory.assert_not_called()
+
+    def test_w3_retriever_adapter_selects_existing_w3_index(self):
+        settings = {**self.settings, "chunking_configuration": "W3"}
+        with patch("src.retrieval.load_retrieval_settings", return_value={"fixture": 1}), \
+             patch("src.retrieval.Retriever.open", return_value=self.retriever) as opener:
+            self.assertIs(open_retriever(settings), self.retriever)
+        opener.assert_called_once_with({"fixture": 1}, model_key="e5", configuration_id="W3")
+
     def test_cli_preview_and_errors_are_safe(self):
         out, err = io.StringIO(), io.StringIO()
         with patch("src.generation.Generator", return_value=self.generator), redirect_stdout(out), redirect_stderr(err):
@@ -484,19 +566,35 @@ class GenerationTests(unittest.TestCase):
             artifact.parent.mkdir(parents=True, exist_ok=True)
             artifact.write_bytes(b"Synthetic test bytes, not actual vectors or indexes")
         before = compute_identity(settings, "Question ?")
+        w3_artifacts = [Path(retrieval["chunks_dir"]) / "W3.json"]
+        w3_artifacts += [Path(retrieval[directory]) / "e5/W3" / name
+                         for directory, names in (("embeddings_dir", ("metadata.json", "chunk_ids.json", "embeddings.npy")),
+                                                  ("indexes_dir", ("metadata.json", "chunk_ids.json", "index.faiss")))
+                         for name in names]
+        for artifact in w3_artifacts:
+            artifact.parent.mkdir(parents=True, exist_ok=True)
+            artifact.write_bytes(b"Independent W3 synthetic fixture")
+        w3_settings = {**settings, "chunking_configuration": "W3"}
+        w3_before = compute_identity(w3_settings, "Question ?")
+        self.assertNotEqual(w3_before["artifact_sha256"]["chunks"], before["artifact_sha256"]["chunks"])
+        self.assertNotEqual(w3_before["artifact_sha256"]["index/index.faiss"], before["artifact_sha256"]["index/index.faiss"])
+        w3_artifacts[0].write_bytes(b"Changed W3 synthetic chunk file")
+        self.assertNotEqual(compute_identity(w3_settings, "Question ?"), w3_before)
+        self.assertEqual(compute_identity(settings, "Question ?"), before)
         legacy_identity = compute_identity({**settings, "prompt_version": 3}, "Question ?")
         self.assertNotEqual(sha256(canonical(before)).hexdigest(), sha256(canonical(legacy_identity)).hexdigest())
         artifacts[-1].write_bytes(b"Changed synthetic test bytes")
         after = compute_identity(settings, "Question ?")
         self.assertNotEqual(before["artifact_sha256"], after["artifact_sha256"])
 
-    def test_notebook_is_prepared_without_automatic_retrieval_or_api(self):
+    def test_notebook_reads_saved_evaluation_without_automatic_retrieval_or_api(self):
         notebook = json.loads((ROOT / "notebooks/08_generation.ipynb").read_text(encoding="utf-8"))
         for cell in notebook["cells"]:
             if cell["cell_type"] != "code":
                 continue
-            self.assertIsNone(cell["execution_count"])
-            self.assertEqual(cell["outputs"], [])
+            self.assertIsInstance(cell["execution_count"], int)
+            self.assertGreater(cell["execution_count"], 0)
+            self.assertFalse(any(output["output_type"] == "error" for output in cell["outputs"]))
             tree = ast.parse("".join(cell["source"]))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Call):
