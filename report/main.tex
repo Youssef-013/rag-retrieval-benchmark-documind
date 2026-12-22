@@ -1,0 +1,140 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.15cm,headheight=15pt]{geometry}
+\usepackage{graphicx,xcolor,booktabs,longtable,array,amsmath,amssymb}
+\usepackage{enumitem,fancyhdr,titlesec,microtype,xurl}
+\usepackage[hidelinks,unicode]{hyperref}
+\DeclareUnicodeCharacter{03C9}{\ensuremath{\omega}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\definecolor{navy}{RGB}{28,54,76}
+\definecolor{teal}{RGB}{37,100,109}
+\addto\captionsfrench{\renewcommand{\refname}{Bibliographie}}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{2ex}{1.3ex}
+\titlespacing*{\subsection}{0pt}{1.6ex}{0.8ex}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlength{\emergencystretch}{3em}
+\setlength{\LTpre}{0.4em}
+\setlength{\LTpost}{0.6em}
+\setlength{\textfloatsep}{12pt}
+\setlength{\floatsep}{9pt}
+\setlength{\intextsep}{10pt}
+\renewcommand{\arraystretch}{1.13}
+\setlist[itemize]{nosep,leftmargin=1.3em}
+\setlist[enumerate]{itemsep=0.3em,leftmargin=1.6em}
+\setcounter{tocdepth}{1}
+\setcounter{topnumber}{5}
+\setcounter{bottomnumber}{5}
+\setcounter{totalnumber}{10}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsc{DocuMind} -- Rapport final}
+\fancyhead[R]{\small Master 2 ISI -- FSSM}
+\fancyfoot[L]{\small Alaoui Youssef -- 2026--2027}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\hypersetup{pdftitle={DocuMind - Rapport académique final, exercices 1 à 8},pdfauthor={Alaoui Youssef},pdfsubject={Étude comparative des stratégies de chunking et des modèles d'embedding dans un système RAG}}
+\newcommand{\exercise}[2]{\clearpage\section{Exercice #1 : #2}\label{ex:#1}}
+\newcommand{\qa}[2]{\paragraph{#1}#2}
+\newcommand{\plot}[3]{\begin{figure}[htbp]\centering\includegraphics[width=#3\linewidth]{../#1}\caption{#2}\end{figure}}
+\newcommand{\capture}[4][160]{\begin{figure}[!htbp]\centering\includegraphics[width=\linewidth,trim=0 #1 235 0,clip]{screenshots/Ex#2_Capture#3.png}\caption{Capture Windows authentique -- exercice #2 : #4. Marges vides recadrées ; PNG original intact.}\label{fig:capture#2}\end{figure}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{0.2cm}
+\includegraphics[width=0.88\linewidth]{../Logo_fssm.jpg}
+\vspace{0.8cm}
+
+{\large Université Cadi Ayyad\\Faculté des Sciences Semlalia, Marrakech\par}
+\vspace{0.6cm}
+{\large Master 2 Ingénierie des Systèmes d'Information\par}
+{\large Module SRI \& RAG\par}
+\vspace{1.3cm}
+{\Huge\bfseries\color{navy} DocuMind\par}
+\vspace{0.6cm}
+{\LARGE\bfseries Étude comparative des stratégies de chunking et des modèles d'embedding dans un système RAG\par}
+\vspace{0.7cm}
+{\large Rapport académique final -- Exercices 1 à 8\par}
+\vspace{1.4cm}
+\begin{tabular}{rl}
+\textbf{Réalisé par :} & Alaoui Youssef\\[0.35cm]
+\textbf{Encadrant :} & Pr. Mustapha AATILA\\[0.35cm]
+\textbf{Année universitaire :} & 2026--2027
+\end{tabular}
+\vspace{1cm}
+
+{\large\bfseries\color{navy} Dépôt GitHub\par}
+\vspace{0.25cm}
+
+{\small
+\href{https://github.com/Youssef-013/rag-retrieval-benchmark-documind}
+{\textcolor{teal}{\underline{github.com/Youssef-013/rag-retrieval-benchmark-documind}}}
+\par}
+\vfill
+{\small Rapport établi à partir des résultats expérimentaux sauvegardés\\Version finale documentaire -- 21 décembre 2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé et mots-clés}
+DocuMind étudie l'influence du découpage documentaire et du modèle d'embedding sur la recherche de passages dans un système RAG. Le corpus rassemble quinze articles Wikipédia en français consacrés à l'intelligence artificielle et à l'apprentissage automatique. Après un nettoyage conservateur et traçable, treize configurations issues de quatre stratégies de chunking sont encodées avec MiniLM, multilingual-E5 et BGE-M3. Les trente-neuf couples produisent 35\,283 vecteurs normalisés et autant d'entrées réparties dans trente-neuf index FAISS IndexFlatIP.
+
+Un protocole commun repose sur vingt questions, quatre catégories et quarante passages de référence approuvés. Les 780 recherches à K=5 sont évaluées par Precision, Recall sur les références distinctes, MRR et durée de recherche. Dans la matrice principale, E5/S3 atteint une Precision@5 de 0,2800 et un Recall@5 de 0,9333. D'autres configurations maximisent le MRR ou le Recall exploratoire : aucun choix ne domine tous les critères. Le chevauchement ne produit pas de gain systématique et les associations avec la troncature ne constituent pas des preuves causales.
+
+La génération utilise E5/S3, Top-3 et Gemini. Le batch principal archivé avec le prompt v3 fournit dix-sept réponses et trois abstentions. La relecture assistée relève surtout une fragilité des questions combinant plusieurs informations. L'abstention Q18 survient malgré la présence des deux faits nécessaires ; Q17 et Q19 souffrent d'une couverture contextuelle incomplète. Les essais W3, Top-10 et MMR sont présentés séparément, sans généralisation à partir de quelques cas. Le Ground Truth est approuvé ; les notes des réponses générées restent en attente de validation humaine. Le présent rapport ne déclenche aucune nouvelle expérience.
+
+\textbf{Mots-clés :} RAG ; chunking ; embeddings ; multilingual-E5 ; FAISS ; recherche sémantique ; évaluation ; Gemini ; traçabilité.
+
+\subsection*{Statut scientifique du document}
+Les nombres proviennent exclusivement des CSV, JSON et sorties de notebooks conservés dans le projet. Les tableaux sont des transcriptions ou des agrégations arithmétiques de ces données. Les figures expérimentales et les captures Windows existantes sont réutilisées. Les interprétations sont distinguées des mesures ; les améliorations proposées demeurent des perspectives lorsqu'aucun résultat contrôlé ne les établit.
+\clearpage
+\tableofcontents
+\clearpage
+\phantomsection\addcontentsline{toc}{section}{Liste des figures}
+\listoffigures
+\clearpage
+\phantomsection\addcontentsline{toc}{section}{Liste des tableaux}
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\input{sections/final_foundations.tex}
+\input{sections/final_exercises_1_4.tex}
+\input{sections/final_exercises_5_7.tex}
+\input{sections/final_exercise_8.tex}
+\input{sections/final_conclusion.tex}
+\clearpage
+\addcontentsline{toc}{section}{Bibliographie}
+\begin{thebibliography}{10}
+\bibitem{sujet} Mustapha AATILA. \emph{TP-Projet RAG}. Université Cadi Ayyad, FSSM, Master ISI, 2026--2027, 9 pages. Sujet officiel fourni : \path{Projet_RAG.pdf}.
+\bibitem{corpus} Contributeurs de Wikipédia en français. Quinze articles sur l'intelligence artificielle et l'apprentissage automatique, révisions consignées dans \path{data/raw/manifest.json}. CC BY-SA 4.0. Liens permanents et attribution en annexe~\ref{ann:provenance}.
+\bibitem{minilm} Sentence Transformers. \emph{all-MiniLM-L6-v2}, fiche du modèle locale, snapshot \texttt{1110a243fdf4706b3f48f1d95db1a4f5529b4d41}. \url{https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2}. Fiche consultée hors ligne.
+\bibitem{e5} Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder et Furu Wei. \emph{Multilingual E5 Text Embeddings: A Technical Report}. 2024, arXiv:2402.05672. Référence et prescriptions consultées dans la fiche locale \texttt{intfloat/multilingual-e5-base}, snapshot \texttt{d128750597153bb5987e10b1c3493a34e5a4502a}.
+\bibitem{bge} Jianlv Chen, Shitao Xiao, Peitian Zhang, Kun Luo, Defu Lian et Zheng Liu. \emph{BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation}. 2024, arXiv:2402.03216. Référence issue de la fiche locale \texttt{BAAI/bge-m3}, snapshot \texttt{5617a9f61b028005a4858fdac845db406aefb181}.
+\bibitem{notebooks} Alaoui Youssef. \emph{DocuMind : notebooks expérimentaux 01 à 08}. Projet \texttt{rag-retrieval-benchmark}, 2026. Code, sorties sauvegardées et réponses au sujet dans \path{notebooks/}.
+\bibitem{protocol} Alaoui Youssef. \emph{Protocole et méthodologie d'évaluation du Retrieval}. \path{docs/EXPERIMENTAL_PROTOCOL.md} et \path{docs/EVALUATION_METHODOLOGY.md}, 2026. Ground Truth approuvé le 16 décembre 2026.
+\bibitem{analysis} Alaoui Youssef. \emph{Analyse et interprétation des résultats}. \path{docs/ANALYSIS_FINDINGS.md} et \path{results/analysis/analysis_summary.json}, 2026.
+\bibitem{generation} Projet DocuMind. \emph{Évaluation assistée des réponses Gemini v3}. \path{docs/GENERATION_EVALUATION.md}, \path{results/exercise8/assisted_review.json} et dossier de preuves ; évaluation assistée par Codex, 21 décembre 2026, validation humaine en attente.
+\end{thebibliography}
+\clearpage
+\appendix
+\input{generated/ex08_individual_summary.tex}
+\clearpage
+\input{generated/ex08_answers_continuous.tex}
+\clearpage
+\input{generated/references.tex}
+\clearpage
+\input{generated/attribution.tex}
+\clearpage
+\input{sections/final_audit.tex}
+\end{document}

@@ -1,0 +1,419 @@
+{
+  "schema_version": 1,
+  "evaluation_type": "assisted",
+  "assessor": "Codex — relecture assistée des réponses, références et contextes sauvegardés",
+  "assessed_on": "2026-12-21",
+  "human_validation": {
+    "status": "pending",
+    "reviewer": "",
+    "reviewed_at": ""
+  },
+  "questions_sha256": "bfa81b75beb8cafe291def28d8f32aae6913b183b801cf2b41befe23f660cf3c",
+  "scale": "0=insuffisant, 1=partiel, 2=satisfaisant ; null=non applicable, exclu de la moyenne ; hallucinations=2 signifie aucun ajout non soutenu repéré, pas un taux de certitude.",
+  "reviews": [
+    {
+      "question_id": "Q01",
+      "response_sha256": "7bc00ace3c02f17d11185455c34b6eece59c25fb25b1a45dbdcd1ddb619ac840",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 1
+      },
+      "rationale": "Définition et cinq tâches conformes à la référence, soutenues par S1. La phrase finale sur les IA étroites est soutenue par S2/S3 mais non nécessaire à la question, d'où une concision partielle.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "telles que l'apprentissage, le raisonnement, la résolution de problèmes, la perception ou la prise de décision"
+        }
+      ]
+    },
+    {
+      "question_id": "Q02",
+      "response_sha256": "fbe26609e2f12fd02d855c2987ca572205e674705cab66e7a4e90b6635677166",
+      "scores": {
+        "exactitude": 2,
+        "completude": 1,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Définition, approches mathématiques/statistiques et apprentissage à partir des données corrects ; S2/S3 soutiennent les origines des données. L'amélioration des performances sans programmation explicite de chaque tâche, disponible dans S1 et attendue dans la référence, n'est pas explicitée.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "sans être explicitement programmés pour chacune"
+        }
+      ]
+    },
+    {
+      "question_id": "Q03",
+      "response_sha256": "1f291a4a9b7e23954f2554fb02094ac918379caab029585c95672490d1e9657c",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Sous-domaine de l'IA, nombreuses couches et représentations hiérarchisées apprises directement des données sont présents. S2 soutient la définition ; S1 soutient la construction à partir de représentations simples. Citations et précision supplémentaires utiles.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "chacune étant définie à partir de représentations plus simples"
+        }
+      ]
+    },
+    {
+      "question_id": "Q04",
+      "response_sha256": "03d13c28c0f97d28e723427be4f0dbbeb263912ec1d42718cba9782c11c11b89",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "La réponse couvre système informatique, inspiration neuronale initiale et rapprochement statistique ; S1 soutient ces éléments. Le cerveau humain mentionné en S2 soutient l'ajout de la seconde phrase. Aucun ajout non soutenu repéré.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "inspirée à l'origine du fonctionnement des neurones"
+        }
+      ]
+    },
+    {
+      "question_id": "Q05",
+      "response_sha256": "fd35329bab467b7fa4c2a32c3aa85fd063e5095107423316a7d7fcdc16d59ebd",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "L'objectif et les trois disciplines sont explicitement donnés, tous soutenus par S1. Deux phrases directes, sans ajout inutile.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "impliquant la linguistique, l'informatique et l'intelligence artificielle"
+        }
+      ]
+    },
+    {
+      "question_id": "Q06",
+      "response_sha256": "b20a5703950c57b071bb9d97b323f685e6025ad1cfed42828cb060d6309089e0",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 1
+      },
+      "rationale": "La décision majoritaire parmi les k voisins est correctement décrite en S1/S2 ; le cas k=1 est soutenu par S1. Les deux premières phrases répètent essentiellement la même règle, d'où la réserve de concision. Le terme distance n'est pas explicité, mais la règle centrale des plus proches est présente.",
+      "evidence": [
+        {
+          "source_id": "S2",
+          "quote": "la classe la plus représentée parmi les k sorties associées aux k entrées les plus proches"
+        }
+      ]
+    },
+    {
+      "question_id": "Q07",
+      "response_sha256": "475f297969e2c39bc5784e46ade3c85b9691754fbe8796135916e169f99c939f",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Calcul par arbre et vote majoritaire final conformes à la référence. S1 soutient les deux étapes et S2 confirme l'agrégation. Réponse courte et ciblée.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "On calcule le résultat pour chaque arbre."
+        }
+      ]
+    },
+    {
+      "question_id": "Q08",
+      "response_sha256": "b53ff585310b8864150cc74b30f3fd37ad8e9596671ff1b69f817909615d5856",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Affectation à la partition la plus proche, mise à jour des moyennes et répétition jusqu'à convergence sont tous présents et soutenus par S1. La proximité est formulée plus brièvement que la référence mais sans contradiction.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "Répéter jusqu'à ce qu'il y ait convergence"
+        }
+      ]
+    },
+    {
+      "question_id": "Q09",
+      "response_sha256": "359ad8f3ad9759bb4f24c00fdbf78db7ad3d58d9092ec88656b3c1b9cb36cee1",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Estimation du modèle sur les données d'entraînement puis prédiction sur de nouvelles données : les deux phases demandées sont présentes et soutenues par S1. L'optimisation souvent associée à la première phase n'est pas reprise, mais n'est pas indispensable à l'identification des deux phases.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "La seconde phase consiste à utiliser le modèle entraîné afin d'effectuer des prédictions sur de nouvelles données."
+        }
+      ]
+    },
+    {
+      "question_id": "Q10",
+      "response_sha256": "dbfcb0a0513d9170c5e8495beab3fb67bbf63bfb122f2c85e36b03d33f85456e",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 1
+      },
+      "rationale": "Récompenses/pénalités de l'environnement et amélioration itérée de la politique sont explicités et soutenus par S1/S2. L'état courant reste implicite ; la question porte surtout sur l'usage des signaux. Première et dernière phrases répètent la maximisation/minimisation, d'où une concision partielle.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "En retour, l'environnement procure parfois à l'agent une récompense ou une pénalité."
+        }
+      ]
+    },
+    {
+      "question_id": "Q11",
+      "response_sha256": "0dc0f83c0a337e509f78d3335bd06ebe38f118d80e90f74ee9a6a29749c7bc59",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Moindres carrés et inférence bayésienne sont exactement les deux approches demandées et apparaissent dans S2. Deux phrases utiles et correctement citées.",
+      "evidence": [
+        {
+          "source_id": "S2",
+          "quote": "On peut par exemple estimer le modèle par inférence bayésienne."
+        }
+      ]
+    },
+    {
+      "question_id": "Q12",
+      "response_sha256": "582318799fe33b3745e5a58d8211a7a3421eac02d279987f1b1175e71f052d42",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Classification binaire correctement indiquée ; l'explication de la variable binaire est soutenue par S1 et reste directement pertinente.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "principalement utilisé en classification binaire"
+        }
+      ]
+    },
+    {
+      "question_id": "Q13",
+      "response_sha256": "89281381b7bf08e7e98fe69c59033aabc2357f2ede8d9e8524b74b6dceec0456",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Le nom vecteurs supports répond exactement à la question et à la référence, avec soutien explicite dans S1. Une seule phrase suffisante.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "Ces derniers sont appelés vecteurs supports."
+        }
+      ]
+    },
+    {
+      "question_id": "Q14",
+      "response_sha256": "31df1d52390352eff555db9b59f66faa7f8a453d0fc43c25fb874bfda5f7bda6",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Les feuilles sont correctement nommées et localisées aux extrémités, conformément à S1 et à la référence. Citation précise et phrase concise.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "Les différentes décisions possibles sont situées aux extrémités des branches"
+        }
+      ]
+    },
+    {
+      "question_id": "Q15",
+      "response_sha256": "aff8264dd2b4988111410ce855c0ff54e635c5b79b09ec5e62c2a59e2ea3f6de",
+      "scores": {
+        "exactitude": 2,
+        "completude": 2,
+        "fidelite": 2,
+        "pertinence": 2,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 1
+      },
+      "rationale": "La moyenne des valeurs des k voisins est correctement donnée et soutenue par S1/S2. La première phrase indiquant seulement une valeur spécifique ajoute peu ; la seconde suffisait.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "Cette valeur est la moyenne des valeurs des k plus proches voisins."
+        }
+      ]
+    },
+    {
+      "question_id": "Q16",
+      "response_sha256": "5c76be9a368846bbb58dab6441d1fefe74040ed46b3b8e2356d69187f7304af8",
+      "scores": {
+        "exactitude": 2,
+        "completude": 1,
+        "fidelite": 2,
+        "pertinence": 1,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "La fonction prédictive sur exemples annotés et l'extraction de groupes sans superviseur sont correctes et soutenues par S2/S1. Le caractère non étiqueté des données n'est pas explicitement formulé alors que la question demande une différence sur les données : complétude et pertinence partielles.",
+      "evidence": [
+        {
+          "source_id": "S1",
+          "quote": "L'apprentissage non supervisé consiste à apprendre sans superviseur."
+        }
+      ]
+    },
+    {
+      "question_id": "Q17",
+      "response_sha256": "3b24cd84bf084b0206d3e8a15189a99e138bd685c0bc8b7acf644b4d88195d0e",
+      "scores": {
+        "exactitude": 0,
+        "completude": 0,
+        "fidelite": null,
+        "pertinence": 1,
+        "citations": null,
+        "hallucinations": null,
+        "concision": 2
+      },
+      "rationale": "Abstention : aucune comparaison fournie, donc exactitude opérationnelle et complétude à 0, sans conclure à une erreur factuelle. La définition logistique est en S2, mais aucun passage transmis ne définit la régression linéaire : abstention justifiable pour une réponse complète. Fidélité factuelle, citations et hallucinations non applicables à cette absence de réponse substantielle.",
+      "evidence": [
+        {
+          "source_id": "S2",
+          "quote": "principalement utilisé en classification binaire"
+        }
+      ]
+    },
+    {
+      "question_id": "Q18",
+      "response_sha256": "304d487a1b85c8fbfaae3583c16616aa1a935a93fbddccef373e5317bdf3dc22",
+      "scores": {
+        "exactitude": 0,
+        "completude": 0,
+        "fidelite": null,
+        "pertinence": 0,
+        "citations": null,
+        "hallucinations": null,
+        "concision": 2
+      },
+      "rationale": "Abstention injustifiée au regard du contexte : S2 mentionne explicitement le vote majoritaire parmi les k voisins et S3 la maximisation de marge. Il s'agit d'un échec de génération/synthèse malgré des informations suffisantes, pas d'une absence de tous les passages pertinents. Aucune affirmation substantielle à noter en fidélité, citations ou hallucinations.",
+      "evidence": [
+        {
+          "source_id": "S2",
+          "quote": "Une faiblesse de la classification dans sa version de base par vote majoritaire"
+        },
+        {
+          "source_id": "S3",
+          "quote": "la frontière de séparation est choisie comme celle qui maximise la marge."
+        }
+      ]
+    },
+    {
+      "question_id": "Q19",
+      "response_sha256": "0fe526488987a7d31b7aa013cd71c2c98033a24cfee602b4176a21242ed06382",
+      "scores": {
+        "exactitude": 0,
+        "completude": 0,
+        "fidelite": null,
+        "pertinence": 1,
+        "citations": null,
+        "hallucinations": null,
+        "concision": 2
+      },
+      "rationale": "Abstention : aucune réponse aux deux composantes. Les nombreuses couches et la progression de motifs sont dans S1/S2/S3, mais l'inspiration biologique n'est pas explicitée : couverture incomplète du retrieval. Abstention prudente pour la comparaison complète ; fidélité factuelle, citations et hallucinations non applicables.",
+      "evidence": [
+        {
+          "source_id": "S2",
+          "quote": "Leurs premières couches identifient des motifs relativement basiques et locaux"
+        }
+      ]
+    },
+    {
+      "question_id": "Q20",
+      "response_sha256": "c06b5003e6429a93d35f340b1f86211228e71e9278b7e5d5dcef2904c949d603",
+      "scores": {
+        "exactitude": 2,
+        "completude": 1,
+        "fidelite": 2,
+        "pertinence": 1,
+        "citations": 2,
+        "hallucinations": 2,
+        "concision": 2
+      },
+      "rationale": "Les observations jointes pour prédire et le score numérique de renforcement sont corrects et soutenus par S1/S2. La réponse n'explicite pas récompenses/pénalités ni amélioration d'une politique par interaction, pourtant disponibles en S1/S3 : comparaison partielle des signaux, sans hallucination repérée.",
+      "evidence": [
+        {
+          "source_id": "S3",
+          "quote": "améliorer une stratégie ou politique"
+        }
+      ]
+    }
+  ]
+}

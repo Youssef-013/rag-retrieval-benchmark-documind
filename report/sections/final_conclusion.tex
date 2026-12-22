@@ -1,0 +1,19 @@
+\clearpage
+\section{Conclusion générale et perspectives}
+DocuMind a permis de suivre une chaîne expérimentale complète, du document brut à une réponse générée avec ses sources. Le travail couvre les huit exercices : corpus traçable, quatre familles de chunking et treize configurations, trois modèles, 39 index, un protocole de vingt questions et quarante références, 780 recherches évaluées, une analyse comparative et un batch Gemini archivé.
+
+La première conclusion est que le découpage est un paramètre scientifique à part entière. La taille, les frontières et l'overlap changent ensemble le contexte représenté, le nombre de candidats et la couverture des annotations. Un chevauchement peut aider une frontière tout en augmentant la redondance du Top-K. Les résultats observés ne justifient donc ni une taille universelle ni une règle systématique en faveur de l'overlap.
+
+La deuxième conclusion concerne les compromis des représentations. MiniLM est plus compact mais tronque davantage sur ce corpus. E5 obtient les meilleures Precision et couverture de la matrice principale à S3 fixé. BGE-M3 ne tronque pas les chunks observés et obtient plusieurs maxima exploratoires, avec des coûts historiques plus élevés et variables. Ces différences ne peuvent pas être attribuées à la seule dimension. E5/S3 constitue un choix pragmatique limité au protocole, pas une domination générale.
+
+La troisième conclusion est la séparation nécessaire entre retrieval et génération. Avec le prompt v3, dix-sept des vingt questions reçoivent une réponse, tandis que Q17, Q18 et Q19 s'abstiennent. Deux cas manquent d'une composante documentaire dans le Top-3 ; Q18 dispose des deux preuves mais n'en produit pas la synthèse. Les essais plus larges et MMR montrent que diversité vectorielle, couverture de documents et complémentarité factuelle ne sont pas équivalentes. Un correctif de prompt ne devient un résultat scientifique qu'après une comparaison contrôlée.
+
+\subsection{Limites transversales}
+Le corpus de quinze articles français est réduit et inégal en longueur ; les vingt questions et certaines preuves sont dépendantes. Les quarante annotations approuvées ne garantissent pas l'exhaustivité de tous les passages utiles. Le seuil de 50\% est transparent mais sensible aux longueurs et ne vérifie pas directement le fait essentiel. Les mesures temporelles non répétées ne permettent pas une étude de stabilité. Enfin, les notes de génération sont assistées et leur validation humaine demeure en attente.
+
+\subsection{Perspectives}
+Une suite rigoureuse consisterait d'abord à terminer la relecture humaine des vingt dossiers, sans modifier rétrospectivement les résultats. Il serait ensuite utile de constituer un jeu de questions indépendant, d'annoncer un objectif de sélection explicite et de comparer les configurations retenues sur ce jeu. Une analyse de sensibilité du seuil, documentée avant calcul, aiderait à distinguer biais de mesure et qualité réelle des preuves.
+
+Pour la génération, les pistes sont une sélection guidée par les composantes de la question, une vérification de la couverture factuelle avant réponse et une comparaison Top-3/Top-10 à prompt fixé. Le diagnostic MMR invite à ne pas confondre nouveauté vectorielle et utilité. Les durées devraient être répétées avec échauffement et périmètres constants ; le stockage total devrait inclure modèles, index et textes. Ces perspectives ne sont pas des améliorations déjà démontrées.
+
+La contribution essentielle du projet est une expérimentation traçable : les limites et échecs restent visibles, les réponses sont reliées à leur contexte exact et les résultats conservés permettent la vérification sans nouvel appel API.

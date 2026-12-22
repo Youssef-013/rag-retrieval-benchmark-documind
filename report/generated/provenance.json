@@ -1,0 +1,41 @@
+{
+  "report_date": "2026-12-21",
+  "operation": "read saved artifacts; arithmetic aggregation and LaTeX export only",
+  "sources_sha256": {
+    "data/processed/corpus.json": "bc6ecd851a16e1c86b54699acbf6a2caa03b92db5e261dcb26db2d09d478fcbd",
+    "data/annotations/questions.json": "bfa81b75beb8cafe291def28d8f32aae6913b183b801cf2b41befe23f660cf3c",
+    "configs/experiments.json": "ec7b54ed559e7d6c173cdb6faf2652e785b36b8f5f65894366f3c094001678d0",
+    "results/analysis/analysis_summary.json": "a20019c8096fd47acad9a4735723da1fcca74e9444ee20f8fe4a4a3b27615014",
+    "results/exercise8/evidence_dossier.json": "b33134dbf0106db7d97026a8fc1a781e2da5973aafe3d4db3d017324aaf62fb0",
+    "results/exercise8/assisted_review.json": "6011a16c1014b8e7165dda45fa13123ec63611181ba9710783dd11c04c93bed8",
+    "results/metrics/chunking_statistics.csv": "14972b6720d3ea9fe442a17f97f55bc76a93b6324f2f672d5bafd3f2707aad18",
+    "results/metrics/embedding_statistics.csv": "923f5b74b9642832c2b0bc711674c41f2fe616198e0406c2855ec4f5d3c7b9c2",
+    "results/metrics/indexing_statistics.csv": "de77f21902e89c767be70e7bc008b45c2502e2e05ba7575081e4600f76b0acf2",
+    "results/metrics/evaluation_summary.csv": "981f73404766dfb3296827f55f2d1ba941a9ccca9a6a061856de9418bd532b0e",
+    "results/metrics/evaluation_results.csv": "0745736fcc1ff2836613489e1cb9bfe49862b28b82b8ae861f60e8b83a1857d8",
+    "results/metrics/retrieval_timings.csv": "158338d5303053845c0047e721f35a5466d59f0093ed097ef05a88fff3be5db8",
+    "results/metrics/semantic_similarity.csv": "033855e93d0f0deb368f1ab74e89ce108174b014b2ba9c344b5b4a956916a3d9",
+    "results/exercise8/answer_evaluation.csv": "a46244d618ba862abdc1be70a1531d05ea00fc4d11ff52aa628e0740022dd156",
+    "results/exercise8/evaluation_summary.csv": "c4fe6b0cda5b08cdf206e27f2a33cc6173592602571b46d0d7e5367a6f6d787e",
+    "results/adaptive_retrieval/summary.csv": "849489801250d35215697fb8417746dbe9bf3560bb051bb2dd05bb50bb5e0f14",
+    "data/processed/chunks/C3.json": "b688b725649b1fb01f8d46bfb1d3e232287ff8a9dd80c6e6043d8f4875546445",
+    "data/processed/chunks/W3.json": "5015a467f72ceea927fbb9a129922fbfe38387b28f91a8d8775203a580e8c19d",
+    "data/processed/chunks/S3.json": "889ef6da588721fdacfba373e43301b6507fa26f99b6a6e4970cd942ab772894",
+    "data/processed/chunks/P1.json": "78154c78c2fc04fe032b793c83546d8785891009938782ac96c390a0b1018c61",
+    "results/retrieval_demo.json": "c938314b73622e5bc586d97c21503bae16616ba8f66639955237a986ed06eb1f",
+    "report/appendices/ex08_answers.tex": "fba83dc4574e58fd1e0bdef7abad827583aa411641e07bf6edb8c2759b77d581",
+    "report/sections/ex08_individual_summary.tex": "9c08400fa143393389a6185af66b27590a23eab7d3cc1865b12246c1b10207d9"
+  },
+  "checks": {
+    "documents": 15,
+    "chunk_configurations": 13,
+    "model_chunking_pairs": 39,
+    "vectors_from_csv": 35283,
+    "questions": 20,
+    "references_exact": 40,
+    "searches_from_csv": 780,
+    "macro_aggregations_consistent": true,
+    "ground_truth": "approved",
+    "answer_human_validation": "pending"
+  }
+}

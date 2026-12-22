@@ -1,0 +1,123 @@
+\exercise{5}{Protocole expérimental}
+\subsection{Objectif et matrice contrôlée}
+L'objectif est de comparer des configurations avec les mêmes entrées, sans définir la pertinence à partir des chunks d'une seule variante. Le fichier \path{configs/experiments.json} distingue douze expériences principales préspécifiées et vingt-sept complémentaires. Les variantes principales C3, W3, S3 et P1 représentent les quatre techniques ; chacune est associée aux trois modèles. Les vingt-sept autres couples complètent les treize découpages par modèle.
+
+\input{generated/matrix.tex}
+
+Le corpus nettoyé, les questions, K=5, IndexFlatIP, la normalisation et les paramètres CPU sont contrôlés. La comparaison des chunkings fixe E5 ; la comparaison des embeddings fixe S3. Comparer directement un changement de modèle et de taille ne permettrait pas d'en isoler les effets. Les empreintes des entrées figées servent à bloquer une reprise incompatible.
+
+\subsection{Vingt questions et annotations indépendantes des chunks}
+Le jeu comporte cinq questions de définition, cinq de fonctionnement, cinq d'information précise et cinq combinant plusieurs informations. Les questions et réponses de référence proviennent du corpus réel. Les quarante références ont un ID propre, un document, une source, une révision, un texte exact et des positions Unicode à fin exclusive. Leur identité n'est pas un numéro de chunk. Les classements FAISS n'ont pas servi à fabriquer les annotations.
+
+Les vingt questions et leurs réponses de référence figurent avec les réponses Gemini dans l'annexe~\ref{ann:ex08-reponses}. L'inventaire des quarante passages en annexe~\ref{ann:references} permet de contrôler les extraits et leurs positions. Les catégories servent à l'analyse ; elles ne constituent pas des échantillons indépendants puisque plusieurs questions réutilisent des informations proches.
+
+\paragraph{Exemple Q17.}
+La question compare les objectifs des régressions linéaire et logistique. R018 provient du document 93911, positions [21, 229), et énonce la relation linéaire entre variable expliquée et variables explicatives. R019 provient du document 929565, positions [23, 158), et décrit l'emploi principal de la logistique en classification binaire. Ces deux références subsistent quel que soit le découpage ultérieur ; un candidat doit être rapproché de leur document et de leurs positions.
+
+\subsection{Approbation et gel du Ground Truth}
+Le Ground Truth a été explicitement approuvé par Alaoui Youssef le 16 décembre 2026 à 22:52:52 UTC. Le champ \texttt{manual\_review.status} vaut \texttt{approved}. Son empreinte SHA-256 est conservée dans le protocole figé et la provenance du rapport. Cette validation porte sur les vingt questions et quarante références relues, pas sur les réponses Gemini. Toute modification future nécessiterait une nouvelle approbation et de nouvelles identités expérimentales. Le rapport conserve les annotations et leur statut.
+
+\subsection{Règle de pertinence et limites annoncées}
+La règle opérationnelle retient un chunk lorsqu'il couvre au moins 50\% des caractères d'une référence du même document. Le seuil est inclusif. Deux chunks couvrant chacun moins de 50\% ne sont pas fusionnés pour satisfaire ce critère. Au Recall, une référence ne compte qu'une fois, même si plusieurs chunks la couvrent.
+
+La longueur des preuves influence la difficulté : une longue référence peut pénaliser les petits chunks ; une référence très courte peut perdre son contexte. La subdivision d'une preuve change aussi le nombre d'unités au dénominateur. Couvrir une moitié de caractères ne garantit pas de contenir le fait décisif. Enfin, un passage utile non annoté peut être considéré non pertinent par ce protocole. Ces limites sont conservées dans la méthodologie\cite{protocol}, sans ajuster le seuil après observation des scores.
+
+\capture[285]{5}{1}{matrice 12 + 27, quatre catégories de cinq questions et Ground Truth approuvé}
+
+\subsection{Implémentation et vérification}
+\path{src/experiments.py} vérifie l'unicité et la répartition des vingt questions, les 40 extraits exacts, les positions et métadonnées, les empreintes du protocole et la correspondance des 39 index. La validation finale archivée a confirmé quinze documents et 35\,283 vecteurs, avec dimensions 384, 768 et 1024. Le notebook 05 expose aussi une validation structurelle sans chargement d'index. Cette étape contrôle la cohérence du protocole ; elle ne produit pas encore de métrique de qualité.
+
+\exercise{6}{Évaluation de la qualité du Retrieval}
+\begingroup\setlength{\parskip}{0.3em}
+\subsection{Définition de la pertinence}
+Pour un chunk $c=[s_c,e_c)$ et une référence $r=[s_r,e_r)$ du même document, l'intersection en caractères est :
+\[
+ I(c,r)=\max(0,\min(e_c,e_r)-\max(s_c,s_r)),\qquad
+ C(c,r)=\frac{I(c,r)}{e_r-s_r}.
+\]
+Une référence est couverte si $C(c,r)\geq 0{,}5$. Le test entier équivalent $2I(c,r)\geq e_r-s_r$ évite une ambiguïté d'arrondi au seuil. Des textes identiques situés dans des documents différents ne correspondent pas selon cette règle. Les IDs de chunks ne servent qu'à retrouver les positions et à tracer les résultats.
+
+Pour les cinq résultats ordonnés $c_1,\ldots,c_5$ et l'ensemble de références $R_q$ :
+\begin{align*}
+ \mathrm{Precision@5}(q)&=\frac{1}{5}\sum_{i=1}^{5}\mathbf{1}\{\exists r\in R_q:C(c_i,r)\geq0{,}5\},\\
+ \mathrm{Recall@5}(q)&=\frac{\left|\bigcup_{i=1}^{5}\{r\in R_q:C(c_i,r)\geq0{,}5\}\right|}{|R_q|},\\
+ RR(q)&=\begin{cases}1/r_q&\text{si un premier chunk pertinent existe au rang }r_q,\\0&\text{sinon,}\end{cases}\\
+ MRR&=\frac{1}{20}\sum_{q=1}^{20}RR(q).
+\end{align*}
+Un chunk couvrant plusieurs références compte une seule fois en Precision, mais peut contribuer plusieurs références au Recall. Plusieurs chunks couvrant la même référence comptent chacun en Precision, mais cette référence n'est comptée qu'une fois au Recall. Les moyennes sont macro par question, avec le même poids pour chacune.
+
+\subsection{Implémentation et exemple de calcul}
+\path{src/evaluation.py} valide les annotations approuvées, puis traite les douze expériences principales et vingt-sept complémentaires. Les vingt questions sont encodées une fois par modèle, soit soixante vecteurs de requêtes réutilisés pour treize index chacun. Les modèles sont chargés séquentiellement hors ligne. Aucun chunk n'est réencodé ni index reconstruit.
+
+L'exemple Q06 dans E5/S3 contient deux chunks pertinents sur cinq, couvrant les deux références connues : Precision@5 $=2/5=0{,}4$, Recall@5 $=2/2=1$. Le premier pertinent est au rang 2 : $RR=1/2=0{,}5$. Toutes les preuves sont donc couvertes sans que tous les résultats soient utiles. Le notebook 06 et la traçabilité des Top-5 donnent IDs, positions, couvertures et rangs.
+
+\input{generated/primary.tex}
+
+\subsection{Résultats principaux et complémentaires}
+E5/S3 maximise Precision et Recall principaux ; E5/P1 obtient le meilleur MRR principal (0,8142). Les vingt-sept complémentaires restent exploratoires sur les mêmes questions. Leurs maxima et les 39 résultats complets sont analysés dans l'exercice 7, sans validation indépendante.
+
+\input{generated/retrieval_categories.tex}
+
+Chaque catégorie contient cinq questions. La réussite à K=5 ne garantit pas une réponse à Top-3. Le recouvrement source n'épuise pas la pertinence sémantique.
+
+\subsection{Temps d'exécution et reprise}
+\input{generated/query_times.tex}
+Le temps d'encodage porte sur un lot de vingt questions, partagé entre treize index : ce n'est ni treize encodages ni une latence interactive. Le chronomètre FAISS entoure seulement \texttt{index.search(query, 5)}, hors chargement, encodage, métriques et écritures. Les coûts historiques du corpus et de l'indexation figurent aux exercices 3 et 4.
+
+Une seule mesure existe par question/index, sans échauffement ni répétition. L'ordre, la charge et les caches peuvent intervenir sans contribution identifiée. Une reprise compatible conserve les durées initiales ; aucune recherche n'est relancée pour le rapport.
+
+\capture[315]{6}{2}{temps d'encodage des vingt requêtes et recherches FAISS séparés}
+
+\paragraph{Contrôles et portée.}
+780 lignes cohérentes ; tests des absences, rangs 1/5, références multiples/dupliquées, documents distincts, seuil de 50\%, K et bornes.
+\endgroup\pagestyle{fancy}
+
+\exercise{7}{Analyse et interprétation des résultats}
+\subsection{Comparaison des techniques de chunking : E5 fixé}
+Les vingt mêmes questions sont utilisées avec C3, W3, S3 et P1. Les tailles et unités diffèrent ; la comparaison porte sur ces configurations concrètes et non sur un effet pur de la frontière linguistique.
+\input{generated/chunking_e5.tex}
+S3 présente ici les meilleures Precision et couverture. P1 retrouve plus souvent une première preuve à un meilleur rang, avec un MRR supérieur. S3 nécessite 693 vecteurs contre 1\,176 pour C3. Un meilleur Recall ne signifie donc pas automatiquement meilleur premier rang, plus faible latence ou plus petit index.
+
+\subsection{Comparaison des modèles d'embedding : S3 fixé}
+\input{generated/models_s3.tex}
+À découpage identique, E5 dépasse MiniLM et BGE-M3 en Precision et Recall ; son MRR est identique à celui de BGE-M3. MiniLM présente la recherche FAISS la plus courte dans cette mesure. Dimensions, contexte maximal, tokenizer et apprentissage changent ensemble ; une causalité unique ne peut être attribuée à ces écarts.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.49\linewidth]{../results/figures/recall_by_chunking.png}\hfill
+\includegraphics[width=0.49\linewidth]{../results/figures/recall_by_embedding.png}
+\caption{Recall@5 : quatre techniques à E5 fixé (gauche) et trois modèles à S3 fixé (droite). Figures originales conservées ; les axes comparent des configurations précises.}
+\label{fig:recall}
+\end{figure}
+
+\subsection{Classement et influence des paramètres}
+La Precision maximale parmi 39 est celle d'E5/S3 (0,2800). Le Recall maximal est partagé par BGE-M3/W4 et S4 (0,9667). Le MRR maximal appartient à BGE-M3/S2 (0,8600). Les ex æquo ne sont pas départagés scientifiquement par leur ID. Ces trois critères décrivent des objectifs différents ; il n'existe pas de vainqueur unique.
+
+\input{generated/overlap.tex}
+Le chevauchement augmente d'environ 24\% le nombre de chunks pour les trois contrastes. Son effet sur la qualité n'est pas systématique : E5/S2 vers S3 conserve le Recall, améliore la Precision et réduit le MRR. MiniLM perd du Recall sur deux des trois contrastes. La duplication peut améliorer une frontière mais aussi occuper plusieurs rangs sans nouvelle preuve.
+
+\input{generated/size.tex}
+L'augmentation de taille améliore le Recall sur C1 vers C2 pour les trois modèles, mais pas uniformément pour les mots et les phrases. Les comparaisons C3 vers C4, W3 vers W4 et S3 vers S4 changent taille \emph{et} overlap ; elles ne permettent pas d'attribuer la variation à la taille seule. Les frontières, le nombre de vecteurs et la troncature changent également.
+
+\plot{results/figures/primary_metrics.png}{Les trois métriques des douze configurations principales. La couverture et le premier rang ne donnent pas le même optimum.}{0.97}
+
+\subsection{Troncature, latence et coût}
+Le coefficient de Pearson entre taux de troncature et Recall est $-0{,}2254$ lorsque les 39 points sont regroupés. À l'intérieur des modèles, il vaut $+0{,}3331$ pour MiniLM et $+0{,}1029$ pour E5. Il est non défini pour BGE-M3, dont tous les taux sont nuls. Le changement de signe selon le regroupement interdit une lecture causale naïve. La pertinence utilise le chunk complet, même si l'encodeur n'en a vu qu'une partie ; un grand chunk peut couvrir beaucoup de caractères de référence malgré une troncature.
+
+\plot{results/figures/truncation_vs_recall.png}{Troncature et Recall : association descriptive. Les points à 0\% restent superposés ; une absence de variance ne donne pas une corrélation nulle.}{0.86}
+
+E5/S3 utilise environ 2,0303 MiB de valeurs vectorielles, contre 1,7871 MiB pour E5/P1. Le temps FAISS moyen observé est respectivement 0,1311 et 0,0910 ms. BGE-M3/W4 atteint davantage de couverture avec environ 1,7227 MiB, mais un encodage des vingt requêtes de 3,0596 s contre 0,8602 s pour E5. Ces volumes excluent modèles, textes et index ; les coûts hors ligne ne s'ajoutent pas au temps d'une recherche déjà indexée.
+
+\plot{results/figures/quality_vs_latency.png}{Qualité et latence des 39 configurations : temps de recherche FAISS seul, distinct de l'encodage des requêtes et des durées historiques du corpus.}{0.88}
+
+\subsection{Recommandation pour la génération et limites}
+E5/S3 est retenu comme point de départ : meilleure Precision parmi 39, meilleur Recall dans les douze principales, 693 chunks et un coût de requêtes mesuré inférieur à BGE-M3 à S3 fixé. Cette recommandation est rétrospective, avec priorité à la couverture puis à la Precision et au MRR dans la matrice principale ; ce n'est pas une règle de sélection préenregistrée. E5/P1 offre un meilleur MRR principal. Les alternatives exploratoires méritent un nouveau jeu de questions.
+
+Le passage à Top-3 dans l'exercice 8 suit le schéma du sujet et limite la quantité de contexte ; il ne constitue pas un optimum de K démontré par l'étude à K=5. La perte possible de preuves est analysée explicitement avec Q17--Q19. E5/S3 n'est pas dominant sur tous les axes : BGE-M3/S4 a même moins d'octets de vecteurs et une durée FAISS observée inférieure dans ces sessions.
+
+\capture[300]{7}{1}{comparaison des quatre stratégies de chunking à modèle E5 fixé}
+
+Les limites majeures sont la taille du corpus et du jeu de questions, les preuves partagées, l'exhaustivité imparfaite des annotations, le seuil de 50\% et les temps non répétés. Les 27 configurations complémentaires utilisent les mêmes questions que la sélection principale ; les maxima observés ne prouvent pas une généralisation. Aucune significativité ou supériorité sur un autre domaine n'est revendiquée\cite{analysis}.
+
+\clearpage
+\subsection{Table complète des trente-neuf configurations}
+\input{generated/all_results.tex}

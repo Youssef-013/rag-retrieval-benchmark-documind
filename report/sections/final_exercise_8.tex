@@ -1,0 +1,83 @@
+\exercise{8}{Génération de réponses avec un LLM}
+\subsection{Objectif, pipeline et population étudiée}
+L'exercice complète le retrieval par une réponse fondée sur les seuls passages sélectionnés. Le pipeline évalué est \textbf{E5/S3/FAISS/Top-3, Gemini, prompt v3}. Les vingt questions sont celles du protocole figé ; les réponses de référence ne sont pas transmises au générateur. Le batch principal est conservé sous l'identité :
+\begin{center}\footnotesize\texttt{e343a6d1eea005c982045b54966be43fdc7bb84d5b1581f4d51c6cc78077e03a}\end{center}
+Le modèle demandé et enregistré est \texttt{gemini-3.5-flash-lite}, température 0,2, \texttt{top\_p}=1,0 et maximum de sortie 2\,048 tokens. L'identité du batch donne le prompt v3, même si la configuration courante du code est v5. Les résultats v4/v5 et autres découpages ne sont pas fusionnés avec cette population.
+
+\subsection{Prompt, citations et exécution traçable}
+Le prompt v3 demande une réponse française de trois à cinq phrases maximum, exclusivement fondée sur les passages. Chaque affirmation factuelle doit être suivie d'un label disponible au format exact [S1], [S2] ou [S3]. Il interdit connaissances externes, URL inventées et autres formats de références. Un exemple de forme est explicitement présenté comme fictif et non comme une source. Si le contexte ne permet pas de répondre, la phrase attendue est :
+\begin{quote}Le contexte fourni est insuffisant pour répondre à cette question.\end{quote}
+Le validateur reconnaît cette phrase exacte comme \texttt{insufficient\_context}. Sinon, il exige au moins une citation reconnue et vérifie que tous les identifiants reconnus appartiennent aux sources disponibles. Cette validation syntaxique ne vérifie pas à elle seule le soutien sémantique de chaque affirmation ; la grille d'évaluation le fait séparément. Le texte sauvegardé dans Q18 est déjà une abstention : le validateur n'a pas transformé une réponse substantielle en refus.
+
+Les modules \texttt{generation} et \texttt{generation\_batch} réutilisent l'index et l'encodeur. Chaque réponse est immédiatement sauvegardée avec question, contexte réellement transmis, citations, paramètres, modèle, durées, usage et empreintes. Une reprise compatible préserve les succès et n'appelle pas à nouveau le service. Les modes \texttt{--dry-run} et \texttt{--live} séparent préparation et autorisation d'appel. Le limiteur gère attentes et erreurs API ; ces mécanismes ne sont pas des résultats de qualité. Aucune clé ni aucun en-tête d'authentification n'est reproduit.
+
+\subsection{Méthode d'évaluation assistée et statut humain}
+L'évaluation confronte chaque réponse à la référence et aux \emph{chunks effectivement transmis}, non à l'ensemble du corpus. Sept critères affinent les attentes du sujet : exactitude, complétude, fidélité, pertinence, citations, hallucinations et concision. La grille utilise 0 (insuffisant), 1 (partiel) et 2 (satisfaisant). Pour « hallucinations », 2 signifie \emph{aucun ajout non soutenu repéré} ; ce n'est ni un taux, ni une certitude d'absence d'erreur.
+
+Exactitude et complétude valent 0 pour une absence de réponse substantielle, sans assimiler l'abstention à une affirmation fausse. Une abstention prudente peut recevoir 1 en pertinence, contre 0 lorsque les preuves suffisantes sont présentes. Fidélité, citations et hallucinations sont non applicables pour les trois abstentions : leurs moyennes portent sur dix-sept réponses et non vingt. Aucun score global pondéré ni score RAGAS n'est ajouté.
+
+Les notes sont des \textbf{jugements assistés}, consignés avec justifications et extraits dans \path{results/exercise8/assisted_review.json}, datés du 21 décembre 2026. Le script vérifie la provenance et agrège ces notes ; il ne réalise pas une évaluation sémantique automatique. Le champ de validation humaine reste \texttt{pending}. L'approbation antérieure du Ground Truth ne valide pas ces notes\cite{generation}.
+
+\input{generated/generation_scores.tex}
+\input{generated/generation_categories.tex}
+
+Le batch contient 17 réponses substantielles sur 20, soit 85\%, et trois abstentions. Les trois catégories simples ont cinq réponses sur cinq, contre deux sur cinq pour la combinaison d'informations. La relecture assistée n'a repéré aucun ajout non soutenu parmi les dix-sept réponses, mais constate des omissions : Q02 n'explicite pas l'absence de programmation de chaque tâche ; Q16 omet les données non étiquetées ; Q20 décrit incomplètement politique, interaction et signaux de récompense/pénalité. Q01, Q06, Q10 et Q15 comportent des détails dispensables ou répétitions. Le statut \texttt{generated} ne garantit donc pas la complétude.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.48\linewidth]{../results/exercise8/figures/assisted_scores.png}\hfill
+\includegraphics[width=0.48\linewidth]{../results/exercise8/figures/answer_rate_by_category.png}
+\caption{Évaluation assistée v3 : notes moyennes et taux de réponse par catégorie. N/A exclut les abstentions de trois critères ; validation humaine en attente.}
+\label{fig:generation-quality}
+\end{figure}
+
+\subsection{Analyse des trois abstentions}
+\paragraph{Q17 : couverture documentaire incomplète.}
+La comparaison exige la définition de la régression linéaire et l'usage principal de la logistique. Les trois sources Top-3 proviennent du document « Régression logistique ». S2 contient la classification binaire, mais aucune source n'apporte la définition linéaire. L'abstention est prudente vis-à-vis de la contrainte de contexte. Le diagnostic Top-10 sauvegardé retrouve la définition linéaire au rang 5 : la preuve existe dans le corpus mais se situe hors du contexte principal.
+
+\paragraph{Q18 : abstention malgré deux preuves présentes.}
+S2, \texttt{S3:1103016:000008}, mentionne « Une faiblesse de la classification dans sa version de base par vote majoritaire ». S3, \texttt{S3:301082:000005}, indique « la frontière de séparation est choisie comme celle qui maximise la marge. » Ces deux informations permettent la comparaison demandée k-NN/SVM. Le JSON conserve pourtant la phrase d'abstention retournée par Gemini. La limite se situe dans l'utilisation et la combinaison des preuves par la génération, pas dans leur absence totale du Top-3. La cause interne de cette décision n'est pas enregistrée : on ne peut pas affirmer une explication psychologique ou technique précise du modèle.
+
+\paragraph{Q19 : composante biologique absente du Top-3.}
+Le contexte évoque les couches et la progression de motifs simples vers des représentations plus complexes, mais pas explicitement l'inspiration biologique des réseaux neuronaux. Les sources proviennent d'« Apprentissage automatique » et d'« Intelligence artificielle ». La preuve biologique apparaît dans le diagnostic au rang 6, donc hors des trois passages réellement transmis. Comme Q17, ce cas associe une couverture insuffisante à une abstention cohérente avec l'interdiction de connaissances externes.
+
+\capture[270]{8}{2}{Q18, abstention réelle et preuves S2/S3 déjà présentes dans le contexte}
+
+Q18 montre aussi une limite des annotations : un autre passage du même article décrit utilement le vote majoritaire sans couvrir la référence précise retenue pour ce fait. Une couverture annotée incomplète ne signifie donc pas toujours une insuffisance sémantique. Inversement, la présence du document cible ne prouve pas la présence de son information essentielle.
+
+\subsection{Durées et consommation de tokens}
+Les usages déclarés totalisent \textbf{38\,630 tokens d'entrée et 1\,183 de sortie, soit 39\,813 tokens}. Les trois abstentions consomment aussi des tokens et restent incluses. Les tokens de raisonnement sont indisponibles ; ils ne sont ni remplacés par zéro ni ajoutés arbitrairement au total déclaré. Aucun coût monétaire n'est estimé.
+
+La durée API active cumulée est 31,189 s, soit 1,559 s par question. Le retrieval sauvegardé cumule 22,338 s ; il inclut chargements locaux et encodage des questions, et ne doit pas être confondu avec les microdurées FAISS de l'exercice 6. Les attentes du limiteur cumulent 236,145 s. La somme de ces composantes enregistrées est 289,673 s ; elle ne mesure pas tout le temps mur du batch, car écritures, sérialisation et autres intervalles ne sont pas tous chronométrés.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.49\linewidth]{../results/exercise8/figures/generation_timings.png}\hfill
+\includegraphics[width=0.49\linewidth]{../results/exercise8/figures/generation_tokens.png}
+\caption{Mesures archivées par question : composantes de durée et tokens déclarés. L'attente, le retrieval et l'API active sont des périmètres distincts.}
+\label{fig:generation-cost}
+\end{figure}
+
+Les durées plus élevées des premières questions ne prouvent pas une plus grande difficulté sémantique. Sans répétitions ni télémétrie complémentaire, le rapport ne leur attribue pas de cause. Les totaux sont des sommes de valeurs sauvegardées, pas de nouvelles mesures de service.
+
+\subsection{Essais complémentaires : populations et limites séparées}
+\paragraph{W2.} Aucune réponse Gemini sauvegardée n'a été identifiée pour ce découpage. Le résultat disponible E5/W2/E26 concerne uniquement le retrieval à K=5 sur vingt questions : Precision 0,2300, Recall 0,8500, MRR 0,7917. Il ne constitue pas une comparaison contrôlée de génération Top-3.
+
+\paragraph{W3, prompt v5, Top-3.} Trois questions seulement sont disponibles, Q17--Q19, choisies après diagnostic. Q17 et Q18 restent en abstention. Q19 reçoit une réponse sur les couches et les représentations hiérarchisées, mais omet l'inspiration biologique. Q17 dispose des deux définitions en S1/S3 malgré le refus ; Q18 ne reçoit que des passages SVM, sans vote k-NN. On ne peut donc pas conclure à une amélioration générale de W3 ni assimiler une réponse générée à une réponse complète.
+
+\paragraph{Top-10, S3, prompt v5.} Deux sauvegardes de Q18 transmettent effectivement dix sources ; toutes deux restent en abstention. Elles correspondent à deux exécutions d'une question avec des identités de code différentes, pas à un batch de vingt ni à deux observations indépendantes. Les essais v4 et v5 à Top-3 sur Q18 s'abstiennent aussi. L'amélioration rédactionnelle des consignes multi-passages n'est donc pas une amélioration mesurée démontrée sur ce cas.
+
+\paragraph{Top-10 puis MMR-3.} Le diagnostic sauvegardé applique une sélection MMR à $\lambda=0{,}5$ sur les dix candidats. Son critère combine proximité de la requête et pénalité de similarité au candidat déjà sélectionné :
+\[
+\arg\max_{c\notin S}\left[\lambda\,\operatorname{cos}(q,c)-(1-\lambda)\max_{s\in S}\operatorname{cos}(c,s)\right].
+\]
+Les vecteurs existants sont réutilisés ; aucun appel Gemini n'est associé à MMR dans les archives. La diversité proxy est $1-$cosinus moyen entre les passages sélectionnés. Elle décrit une séparation vectorielle, pas la présence de faits complémentaires indispensables.
+
+\input{generated/adaptive.tex}
+
+Pour Q17, MMR conserve les rangs initiaux 1, 7 et 5 : il retrouve le document linéaire mais perd la définition logistique utile, avec du bruit bibliographique. Pour Q18, les rangs 1, 8 et 2 écartent la maximisation de marge utile ; aucune référence annotée n'est couverte à 50\%. Pour Q19, les rangs 1, 10 et 8 n'apportent pas les deux preuves nécessaires. La diversité augmente par rapport au Top-3, sans améliorer la complémentarité factuelle. Top-10 améliore la disponibilité documentaire dans ces diagnostics, mais n'a pas résolu l'abstention Gemini Q18 observée.
+
+Ces essais changent simultanément prompt, code, stratégie ou sous-ensemble de questions. Ils sont exploratoires et sélectionnés après observation des difficultés. Ils ne permettent ni classement causal des pipelines ni estimation robuste d'un gain. Une future comparaison contrôlée devra fixer version de prompt, modèle, questions et critères avant exécution.
+
+\subsection{Conclusion de l'exercice et validation restante}
+Le pipeline fournit une majorité de réponses sourcées sur ce corpus restreint. Le point fragile est la réponse complète nécessitant plusieurs preuves : celles-ci peuvent manquer dans le contexte ou rester inutilisées par le générateur. Un Recall élevé du retrieval n'est ni une garantie de réponse ni une garantie de fidélité. L'inspection des sources réellement transmises est indispensable pour attribuer les erreurs.
+
+Les critères du sujet -- correction, fidélité, informations inventées, pertinence et concision -- sont tous traités. Les notions RAGAS restent un cadre possible, sans score revendiqué. L'étudiant doit encore approuver ou corriger les vingt jugements assistés dans une validation identifiée et datée. Le présent rapport finalise la synthèse documentaire, sans transformer cette étape humaine en fait accompli. Le tableau individuel et les vingt réponses intégrales du complément antérieur figurent dans les annexes~\ref{sec:ex08-individuel} et~\ref{ann:ex08-reponses}.

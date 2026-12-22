@@ -1,0 +1,411 @@
+{
+  "schema_version": 1,
+  "prepared_on": "2026-12-21",
+  "actual_screenshot_count": 0,
+  "planned_screenshot_count": 20,
+  "capture_status": "blocked_windows_graphics",
+  "error": "Computer Use native pipe is unavailable: failed to connect native pipe: The system cannot find the file specified. (os error 2)",
+  "attempts": 2,
+  "method": "Manual Windows terminal or existing notebook capture required; no PNG synthesized or substituted.",
+  "captures": [
+    {
+      "exercise": 1,
+      "view": 1,
+      "planned_png": "ex01_corpus_statistiques.png",
+      "caption": "Corpus : 15 documents, métadonnées et statistiques avant/après nettoyage.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 1 --view 1",
+      "notebook": "notebooks/01_corpus.ipynb",
+      "source_sha256": {
+        "data/processed/corpus.json": "bc6ecd851a16e1c86b54699acbf6a2caa03b92db5e261dcb26db2d09d478fcbd"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 1,
+      "view": 2,
+      "planned_png": "ex01_corpus_trois_extraits.png",
+      "caption": "Inspection de trois extraits du corpus nettoyé ; accents et paragraphes conservés.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 1 --view 2",
+      "notebook": "notebooks/01_corpus.ipynb",
+      "source_sha256": {
+        "data/processed/corpus.json": "bc6ecd851a16e1c86b54699acbf6a2caa03b92db5e261dcb26db2d09d478fcbd"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 2,
+      "view": 1,
+      "planned_png": "ex02_chunking_13_configurations.png",
+      "caption": "Nombre de chunks et tailles en caractères/mots pour les 13 configurations.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 2 --view 1",
+      "notebook": "notebooks/02_chunking.ipynb",
+      "source_sha256": {
+        "results/metrics/chunking_statistics.csv": "14972b6720d3ea9fe442a17f97f55bc76a93b6324f2f672d5bafd3f2707aad18"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 2,
+      "view": 2,
+      "planned_png": "ex02_chunking_exemples_positions.png",
+      "caption": "Exemples réels de chunks C3, S3 et P1 avec IDs, sources et positions.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 2 --view 2",
+      "notebook": "notebooks/02_chunking.ipynb",
+      "source_sha256": {
+        "data/processed/chunks/C3.json": "b688b725649b1fb01f8d46bfb1d3e232287ff8a9dd80c6e6043d8f4875546445",
+        "data/processed/chunks/S3.json": "889ef6da588721fdacfba373e43301b6507fa26f99b6a6e4970cd942ab772894",
+        "data/processed/chunks/P1.json": "78154c78c2fc04fe032b793c83546d8785891009938782ac96c390a0b1018c61"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 3,
+      "view": 1,
+      "planned_png": "ex03_embeddings_dimensions_stockage.png",
+      "caption": "Trois modèles : dimensions, temps, stockage et troncature sur les 39 expériences.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 3 --view 1",
+      "notebook": "notebooks/03_embeddings.ipynb",
+      "source_sha256": {
+        "results/metrics/embedding_statistics.csv": "923f5b74b9642832c2b0bc711674c41f2fe616198e0406c2855ec4f5d3c7b9c2"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 3,
+      "view": 2,
+      "planned_png": "ex03_similarites_semantiques.png",
+      "caption": "Similarités cosinus A-B, A-C et B-C mesurées pour MiniLM, E5 et BGE-M3.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 3 --view 2",
+      "notebook": "notebooks/03_embeddings.ipynb",
+      "source_sha256": {
+        "results/metrics/semantic_similarity.csv": "033855e93d0f0deb368f1ab74e89ce108174b014b2ba9c344b5b4a956916a3d9"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 4,
+      "view": 1,
+      "planned_png": "ex04_faiss_39_index.png",
+      "caption": "IndexFlatIP : 39 index, dimensions et nombres de vecteurs d’après les statistiques sauvegardées.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 4 --view 1",
+      "notebook": "notebooks/04_faiss.ipynb",
+      "source_sha256": {
+        "results/metrics/indexing_statistics.csv": "de77f21902e89c767be70e7bc008b45c2502e2e05ba7575081e4600f76b0acf2"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 4,
+      "view": 2,
+      "planned_png": "ex04_faiss_recherche_top5_sauvegardee.png",
+      "caption": "Démonstration historique E5/W2/Top-5 : scores, IDs, sources et extraits, sans nouvelle recherche.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 4 --view 2",
+      "notebook": "notebooks/04_faiss.ipynb",
+      "source_sha256": {
+        "results/retrieval_demo.json": "c938314b73622e5bc586d97c21503bae16616ba8f66639955237a986ed06eb1f"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 5,
+      "view": 1,
+      "planned_png": "ex05_protocole_matrice_questions.png",
+      "caption": "Matrice 12 principales + 27 complémentaires ; 20 questions, quatre catégories et Ground Truth approuvé.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 5 --view 1",
+      "notebook": "notebooks/05_experiments.ipynb",
+      "source_sha256": {
+        "configs/experiments.json": "ec7b54ed559e7d6c173cdb6faf2652e785b36b8f5f65894366f3c094001678d0",
+        "data/annotations/questions.json": "bfa81b75beb8cafe291def28d8f32aae6913b183b801cf2b41befe23f660cf3c"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 5,
+      "view": 2,
+      "planned_png": "ex05_annotations_passages_source.png",
+      "caption": "Q17 : références R018/R019 indépendantes des chunks, avec extraits et positions exactes.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 5 --view 2",
+      "notebook": "notebooks/05_experiments.ipynb",
+      "source_sha256": {
+        "data/annotations/questions.json": "bfa81b75beb8cafe291def28d8f32aae6913b183b801cf2b41befe23f660cf3c"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 6,
+      "view": 1,
+      "planned_png": "ex06_metriques_12_principales.png",
+      "caption": "Precision@5, Recall@5, MRR et temps FAISS des 12 expériences principales ; 780 recherches archivées.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 6 --view 1",
+      "notebook": "notebooks/06_evaluation.ipynb",
+      "source_sha256": {
+        "results/metrics/evaluation_summary.csv": "981f73404766dfb3296827f55f2d1ba941a9ccca9a6a061856de9418bd532b0e",
+        "results/metrics/evaluation_results.csv": "0745736fcc1ff2836613489e1cb9bfe49862b28b82b8ae861f60e8b83a1857d8"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 6,
+      "view": 2,
+      "planned_png": "ex06_temps_encodage_vs_faiss.png",
+      "caption": "Séparation des temps d’encodage des requêtes et des temps de recherche FAISS.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 6 --view 2",
+      "notebook": "notebooks/06_evaluation.ipynb",
+      "source_sha256": {
+        "results/metrics/retrieval_timings.csv": "158338d5303053845c0047e721f35a5466d59f0093ed097ef05a88fff3be5db8"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 7,
+      "view": 1,
+      "planned_png": "ex07_comparaison_chunking_e5.png",
+      "caption": "Comparaison C3/W3/S3/P1 à E5 fixé ; mesures de qualité et latence FAISS.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 7 --view 1",
+      "notebook": "notebooks/07_analysis.ipynb",
+      "source_sha256": {
+        "results/metrics/evaluation_summary.csv": "981f73404766dfb3296827f55f2d1ba941a9ccca9a6a061856de9418bd532b0e"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 7,
+      "view": 2,
+      "planned_png": "ex07_comparaison_embeddings_s3.png",
+      "caption": "Comparaison MiniLM/E5/BGE-M3 à S3 fixé ; qualité et latence de recherche.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 7 --view 2",
+      "notebook": "notebooks/07_analysis.ipynb",
+      "source_sha256": {
+        "results/metrics/evaluation_summary.csv": "981f73404766dfb3296827f55f2d1ba941a9ccca9a6a061856de9418bd532b0e"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 8,
+      "view": 1,
+      "planned_png": "ex08_gemini_v3_bilan_assiste.png",
+      "caption": "Bilan v3/E5/S3/Top-3 : 20 questions, 17 réponses, trois abstentions ; évaluation assistée, validation humaine pending.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 8 --view 1",
+      "notebook": "notebooks/08_generation.ipynb",
+      "source_sha256": {
+        "results/exercise8/evaluation_summary.csv": "c4fe6b0cda5b08cdf206e27f2a33cc6173592602571b46d0d7e5367a6f6d787e"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 8,
+      "view": 2,
+      "planned_png": "ex08_q18_abstention_preuves.png",
+      "caption": "Q18 : réponse d’abstention sauvegardée malgré les preuves S2 (vote k-NN) et S3 (marge SVM).",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 8 --view 2",
+      "notebook": "notebooks/08_generation.ipynb",
+      "source_sha256": {
+        "results/exercise8/evidence_dossier.json": "b33134dbf0106db7d97026a8fc1a781e2da5973aafe3d4db3d017324aaf62fb0"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 8,
+      "view": 3,
+      "planned_png": "ex08_definition_q01_q05.png",
+      "caption": "Q01–Q05 — définition : cinq questions, réponses Gemini v3 intégrales, citations, statuts et notes assistées ; validation humaine pending.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 8 --view 3",
+      "notebook": "notebooks/08_generation.ipynb",
+      "source_sha256": {
+        "results\\exercise8\\evidence_dossier.json": "b33134dbf0106db7d97026a8fc1a781e2da5973aafe3d4db3d017324aaf62fb0",
+        "results\\exercise8\\answer_evaluation.csv": "a46244d618ba862abdc1be70a1531d05ea00fc4d11ff52aa628e0740022dd156"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 8,
+      "view": 4,
+      "planned_png": "ex08_fonctionnement_q06_q10.png",
+      "caption": "Q06–Q10 — fonctionnement : cinq questions, réponses Gemini v3 intégrales, citations, statuts et notes assistées ; validation humaine pending.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 8 --view 4",
+      "notebook": "notebooks/08_generation.ipynb",
+      "source_sha256": {
+        "results\\exercise8\\evidence_dossier.json": "b33134dbf0106db7d97026a8fc1a781e2da5973aafe3d4db3d017324aaf62fb0",
+        "results\\exercise8\\answer_evaluation.csv": "a46244d618ba862abdc1be70a1531d05ea00fc4d11ff52aa628e0740022dd156"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 8,
+      "view": 5,
+      "planned_png": "ex08_information_precise_q11_q15.png",
+      "caption": "Q11–Q15 — information précise : cinq questions, réponses Gemini v3 intégrales, citations, statuts et notes assistées ; validation humaine pending.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 8 --view 5",
+      "notebook": "notebooks/08_generation.ipynb",
+      "source_sha256": {
+        "results\\exercise8\\evidence_dossier.json": "b33134dbf0106db7d97026a8fc1a781e2da5973aafe3d4db3d017324aaf62fb0",
+        "results\\exercise8\\answer_evaluation.csv": "a46244d618ba862abdc1be70a1531d05ea00fc4d11ff52aa628e0740022dd156"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    },
+    {
+      "exercise": 8,
+      "view": 6,
+      "planned_png": "ex08_combinaison_q16_q20.png",
+      "caption": "Q16–Q20 — combinaison d’informations : cinq questions, réponses Gemini v3 intégrales, citations, statuts et notes assistées ; validation humaine pending.",
+      "status": "pending_manual_capture",
+      "actual_png": null,
+      "captured_at": null,
+      "captured_by": null,
+      "png_sha256": null,
+      "command": ".\\.venv\\Scripts\\python.exe -B report/screenshots/show_evidence.py --exercise 8 --view 6",
+      "notebook": "notebooks/08_generation.ipynb",
+      "source_sha256": {
+        "results\\exercise8\\evidence_dossier.json": "b33134dbf0106db7d97026a8fc1a781e2da5973aafe3d4db3d017324aaf62fb0",
+        "results\\exercise8\\answer_evaluation.csv": "a46244d618ba862abdc1be70a1531d05ea00fc4d11ff52aa628e0740022dd156"
+      },
+      "legibility_checked": false,
+      "sensitive_data_checked": false
+    }
+  ],
+  "existing_figures": {
+    "results/figures/primary_metrics.png": "61fac3797e6adc585a6490c2ec30f0a2be3c7a70bd8a3774d9bf1cb66e4a82c7",
+    "results/figures/quality_vs_latency.png": "3046eed02402dc77a1322d3f958c6337e35ed5e6017031b22a3d8c0265739c1d",
+    "results/figures/recall_by_chunking.png": "619ce5e2009c8ae80b6283c9dbc8b332b5accda132c7327535d2feedd72dd163",
+    "results/figures/recall_by_embedding.png": "920d41179725b268f96da98db2c31db2cf6634ccd1b940e229bb98a4559feb9a",
+    "results/figures/truncation_vs_recall.png": "bafad83f8dcd535c1c39772bcdbb7ed9f2be7446385a2cd4c7d3e8ba007b1727",
+    "results/exercise8/figures/answer_rate_by_category.png": "177ec385cb2593bfe36b5ee5a175e555fe886bf9417891a673b1b7b88aa812ba",
+    "results/exercise8/figures/assisted_scores.png": "4a1950b3eb57fae896f731287c9a77472f3d2aa609e195870b1438c692f70315",
+    "results/exercise8/figures/generation_timings.png": "8592d2e8aba7e8104f440bd558835f397a1af33dbda65a6dcec44c24213f2c88",
+    "results/exercise8/figures/generation_tokens.png": "f9c1d2e402136f247a781703fc577134a0e775251ca8154fd484bfe1e299e7ea"
+  },
+  "read_only_command_validation": {
+    "commands_passed": 20,
+    "maximum_line_width": 104,
+    "maximum_lines": 50,
+    "png_legibility_not_yet_checked": true,
+    "protected_files_unchanged": 188,
+    "new_category_views": {
+      "passed": 4,
+      "questions_each": 5,
+      "line_counts": {
+        "3": 50,
+        "4": 48,
+        "5": 41,
+        "6": 43
+      },
+      "full_answers": true,
+      "human_validation": "pending"
+    }
+  },
+  "display_script_sha256": "d4f4d6966d19678c02b6c0873f23c9b2fe51052a5e863c256513a2dbaf217906"
+}

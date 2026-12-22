@@ -69,3 +69,15 @@ results/adaptive_retrieval/passages.md
 Thumbs.db
 desktop.ini
 *.log
+
+# Temporary LaTeX compilation artifacts (keep the final report PDF)
+report/**/*.aux
+report/**/*.toc
+report/**/*.lof
+report/**/*.lot
+report/**/*.out
+report/**/*.fls
+report/**/*.fdb_latexmk
+report/**/*.synctex.gz
+report/**/*.bbl
+report/**/*.blg

@@ -1,0 +1,564 @@
+\section{Réponses Gemini détaillées et preuves sauvegardées}
+\label{ann:ex08-reponses}
+Les réponses ci-dessous sont reproduites intégralement, avec leurs citations originales ; aucune réponse n'a été régénérée.
+\textbf{L'évaluation est assistée et ne constitue pas une validation humaine.}
+\subsection{Q01 — définition}
+\label{ann:Q01}
+\textbf{Question.} Qu'appelle-t-on intelligence artificielle et quelles tâches peut-elle accomplir ?
+
+\textbf{Réponse de référence.} L'IA désigne des systèmes informatiques capables d'effectuer des tâches associées à l'intelligence, notamment l'apprentissage, le raisonnement, la résolution de problèmes, la perception et la prise de décision.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'intelligence artificielle désigne l'ensemble des systèmes informatiques capables d'effectuer des tâches typiquement associées à l'intelligence [S1]. Elle peut notamment réaliser des activités telles que l'apprentissage, le raisonnement, la résolution de problèmes, la perception ou la prise de décision [S1]. Certains de ces systèmes sont également conçus pour effectuer une tâche précise ou résoudre un type de problème pour un jeu de données prédéfini [S2] [S3].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2] [S3]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 1.
+
+\textbf{Justification assistée.} Définition et cinq tâches conformes à la référence, soutenues par S1. La phrase finale sur les IA étroites est soutenue par S2/S3 mais non nécessaire à la question, d'où une concision partielle.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Intelligence artificielle ; \texttt{S3:1548:000001} ; positions [0, 813)
+\item [S2] Intelligence artificielle ; \texttt{S3:1548:000133} ; positions [104627, 105483)
+\item [S3] Intelligence artificielle ; \texttt{S3:1548:000132} ; positions [103692, 104855)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « telles que l'apprentissage, le raisonnement, la résolution de problèmes, la perception ou la prise de décision »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/3e91ee7f4324ad51e3ae16be0d19a40b50777c01aca54ed4b64940f2cc530e16.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{7bc00ace3c02f17d11185455c34b6eece59c25fb25b1a45dbdcd1ddb619ac840}.
+
+\clearpage
+\subsection{Q02 — définition}
+\label{ann:Q02}
+\textbf{Question.} Qu'est-ce que l'apprentissage automatique et à partir de quoi les ordinateurs apprennent-ils ?
+
+\textbf{Réponse de référence.} C'est un champ de l'intelligence artificielle fondé sur des approches mathématiques et statistiques ; il permet d'apprendre à partir de données pour améliorer les performances sans programmation explicite de chaque tâche.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'apprentissage automatique est un champ d'étude de l'intelligence artificielle qui utilise des approches mathématiques et statistiques pour donner aux ordinateurs la capacité d'apprendre à partir de données. [S1] Il permet aux systèmes informatiques d'adapter leurs réponses ou comportements en se fondant sur l'analyse de données empiriques passées. [S2] [S3] Ces données peuvent provenir de bases de données, de capteurs ou du web. [S2] [S3]\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2] [S3]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 1 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Définition, approches mathématiques/statistiques et apprentissage à partir des données corrects ; S2/S3 soutiennent les origines des données. L'amélioration des performances sans programmation explicite de chaque tâche, disponible dans S1 et attendue dans la référence, n'est pas explicitée.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Apprentissage automatique ; \texttt{S3:31947:000001} ; positions [0, 822)
+\item [S2] Apprentissage automatique ; \texttt{S3:31947:000005} ; positions [2340, 3493)
+\item [S3] Apprentissage automatique ; \texttt{S3:31947:000004} ; positions [1541, 2616)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « sans être explicitement programmés pour chacune »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/77f83ac1df04612d92eb91be24824e156916f49739c4a18654593ac4216fd2fd.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{fbe26609e2f12fd02d855c2987ca572205e674705cab66e7a4e90b6635677166}.
+
+\clearpage
+\subsection{Q03 — définition}
+\label{ann:Q03}
+\textbf{Question.} Qu'est-ce que l'apprentissage profond et quel type de représentations apprend-il ?
+
+\textbf{Réponse de référence.} Ce sous-domaine de l'IA utilise des réseaux neuronaux artificiels à nombreuses couches pour apprendre directement des représentations hiérarchisées à partir des données.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'apprentissage profond est un sous-domaine de l'intelligence artificielle qui utilise des réseaux neuronaux artificiels dotés de multiples couches pour résoudre des tâches complexes [S2] [S3]. Cette méthode permet à la machine d'apprendre des représentations hiérarchisées directement à partir des données [S1] [S2]. Chaque représentation est alors définie à partir de représentations plus simples, souvent dans les couches cachées de réseaux de neurones artificiels [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2] [S3]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Sous-domaine de l'IA, nombreuses couches et représentations hiérarchisées apprises directement des données sont présents. S2 soutient la définition ; S1 soutient la construction à partir de représentations simples. Citations et précision supplémentaires utiles.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Apprentissage profond ; \texttt{S3:8823665:000003} ; positions [1686, 2694)
+\item [S2] Apprentissage profond ; \texttt{S3:8823665:000001} ; positions [0, 1006)
+\item [S3] Intelligence artificielle ; \texttt{S3:1548:000014} ; positions [10946, 11796)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « chacune étant définie à partir de représentations plus simples »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/4473895fb9054d16ed31e26dd8387a59415a70b1dad8397b953bb7586096ec57.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{1f291a4a9b7e23954f2554fb02094ac918379caab029585c95672490d1e9657c}.
+
+\clearpage
+\subsection{Q04 — définition}
+\label{ann:Q04}
+\textbf{Question.} Qu'est-ce qu'un réseau de neurones artificiels et quelle est son inspiration initiale ?
+
+\textbf{Réponse de référence.} C'est un système informatique initialement inspiré du fonctionnement des neurones, dont la conception s'est ensuite rapprochée des méthodes statistiques.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Un réseau de neurones artificiels est un système informatique qui s'est rapproché par la suite des méthodes statistiques. [S1] Sa conception est initialement inspirée du fonctionnement des neurones [S1] ainsi que du cerveau humain. [S2]\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} La réponse couvre système informatique, inspiration neuronale initiale et rapprochement statistique ; S1 soutient ces éléments. Le cerveau humain mentionné en S2 soutient l'ajout de la seconde phrase. Aucun ajout non soutenu repéré.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Réseau de neurones artificiels ; \texttt{S3:7015:000001} ; positions [0, 1272)
+\item [S2] Intelligence artificielle ; \texttt{S3:1548:000012} ; positions [9668, 10562)
+\item [S3] Réseau de neurones artificiels ; \texttt{S3:7015:000017} ; positions [10828, 11885)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « inspirée à l'origine du fonctionnement des neurones »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/dadc1c0f7f851f80dc465c9f1b5520a5c3aaf6028be04ab7fcbf968a53a465ac.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{03d13c28c0f97d28e723427be4f0dbbeb263912ec1d42718cba9782c11c11b89}.
+
+\clearpage
+\subsection{Q05 — définition}
+\label{ann:Q05}
+\textbf{Question.} Quel est l'objectif du traitement automatique des langues et quelles disciplines mobilise-t-il ?
+
+\textbf{Réponse de référence.} Il vise à créer des outils de traitement des langues naturelles ; ce domaine multidisciplinaire implique la linguistique, l'informatique et l'intelligence artificielle.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Le traitement automatique des langues vise à créer des outils de traitement des langues naturelles pour diverses applications [S1]. C'est un domaine multidisciplinaire qui mobilise la linguistique, l'informatique et l'intelligence artificielle [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} L'objectif et les trois disciplines sont explicitement donnés, tous soutenus par S1. Deux phrases directes, sans ajout inutile.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Traitement automatique des langues ; \texttt{S3:65589:000001} ; positions [0, 1006)
+\item [S2] Traitement automatique des langues ; \texttt{S3:65589:000021} ; positions [14304, 15016)
+\item [S3] Traitement automatique des langues ; \texttt{S3:65589:000022} ; positions [14808, 16010)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « impliquant la linguistique, l'informatique et l'intelligence artificielle »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/338b31ca60b3297dfeb2c74e37a7f378f443ddd00dfbc5192e884874facfa9ad.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{fd35329bab467b7fa4c2a32c3aa85fd063e5095107423316a7d7fcdc16d59ebd}.
+
+\clearpage
+\subsection{Q06 — fonctionnement}
+\label{ann:Q06}
+\textbf{Question.} Comment la méthode k-NN attribue-t-elle une classe à une nouvelle entrée ?
+
+\textbf{Réponse de référence.} Elle considère les k échantillons d'apprentissage les plus proches de l'entrée selon une distance définie et retient la classe la plus représentée parmi leurs sorties.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}En classification k-NN, un objet d'entrée est classifié selon le résultat majoritaire des statistiques de classes d'appartenance de ses k plus proches voisins [S1]. On retiendra ainsi la classe la plus représentée parmi les k sorties associées aux k entrées les plus proches de la nouvelle entrée [S2]. Si k est égal à 1, l'objet est directement affecté à la classe d'appartenance de son plus proche voisin [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 1.
+
+\textbf{Justification assistée.} La décision majoritaire parmi les k voisins est correctement décrite en S1/S2 ; le cas k=1 est soutenu par S1. Les deux premières phrases répètent essentiellement la même règle, d'où la réserve de concision. Le terme distance n'est pas explicité, mais la règle centrale des plus proches est présente.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Méthode des k plus proches voisins ; \texttt{S3:1103016:000003} ; positions [1287, 1859)
+\item [S2] Méthode des k plus proches voisins ; \texttt{S3:1103016:000002} ; positions [671, 1450)
+\item [S3] Méthode des k plus proches voisins ; \texttt{S3:1103016:000009} ; positions [5151, 6047)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S2] « la classe la plus représentée parmi les k sorties associées aux k entrées les plus proches »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/72add1c6a7dda8daec8b0ed855be36dae44a3d6409afbe806e6805a79f436140.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{b20a5703950c57b071bb9d97b323f685e6025ad1cfed42828cb060d6309089e0}.
+
+\clearpage
+\subsection{Q07 — fonctionnement}
+\label{ann:Q07}
+\textbf{Question.} Comment une forêt aléatoire combine-t-elle les prédictions de ses arbres pour classer une observation ?
+
+\textbf{Réponse de référence.} Elle calcule un résultat pour chaque arbre, puis obtient sa prédiction finale par un vote majoritaire.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Pour prédire la classe d'une observation, le modèle calcule d'abord le résultat pour chacun de ses arbres de décision. [S1] La prédiction finale de la forêt aléatoire est ensuite obtenue grâce à un simple vote majoritaire. [S1] [S2]\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Calcul par arbre et vote majoritaire final conformes à la référence. S1 soutient les deux étapes et S2 confirme l'agrégation. Réponse courte et ciblée.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Forêt d'arbres décisionnels ; \texttt{S3:5106896:000005} ; positions [1748, 2349)
+\item [S2] Forêt d'arbres décisionnels ; \texttt{S3:5106896:000006} ; positions [2254, 2738)
+\item [S3] Forêt d'arbres décisionnels ; \texttt{S3:5106896:000011} ; positions [4677, 5035)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « On calcule le résultat pour chaque arbre. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/7a81bbd83b7a235693dd98145bac9deecc4e6efe2de73ee0d7108b1125b64b97.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{475f297969e2c39bc5784e46ade3c85b9691754fbe8796135916e169f99c939f}.
+
+\clearpage
+\subsection{Q08 — fonctionnement}
+\label{ann:Q08}
+\textbf{Question.} Quelles étapes l'algorithme classique des k-moyennes répète-t-il jusqu'à convergence ?
+
+\textbf{Réponse de référence.} Il affecte chaque observation à la partition dont la moyenne est la plus proche, puis met à jour la moyenne de chaque groupe ; ces étapes sont répétées jusqu'à convergence.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'algorithme classique des k-moyennes répète l'affectation de chaque observation à la partition la plus proche [S1]. Ensuite, il met à jour la moyenne de chaque groupe [S1]. Ces opérations sont répétées jusqu'à ce qu'il y ait convergence [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Affectation à la partition la plus proche, mise à jour des moyennes et répétition jusqu'à convergence sont tous présents et soutenus par S1. La proximité est formulée plus brièvement que la référence mais sans contradiction.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] K-moyennes ; \texttt{S3:5031907:000004} ; positions [1849, 2827)
+\item [S2] K-moyennes ; \texttt{S3:5031907:000001} ; positions [0, 790)
+\item [S3] K-moyennes ; \texttt{S3:5031907:000007} ; positions [3584, 4194)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « Répéter jusqu'à ce qu'il y ait convergence »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/f8a1505b46b23dced48242a9989abac491b865007fc9ac97a93513d9a21b4996.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{b53ff585310b8864150cc74b30f3fd37ad8e9596671ff1b69f817909615d5856}.
+
+\clearpage
+\subsection{Q09 — fonctionnement}
+\label{ann:Q09}
+\textbf{Question.} Quelles sont les deux phases habituelles de l'apprentissage automatique ?
+
+\textbf{Réponse de référence.} La phase d'apprentissage estime un modèle à partir de données d'entraînement, souvent comme un problème d'optimisation ; la phase suivante utilise le modèle entraîné pour prédire sur de nouvelles données.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'apprentissage automatique comporte généralement deux phases [S1] [S2]. La première phase est la phase d'apprentissage ou d'entraînement, qui consiste à estimer un modèle à partir d'un jeu de données d'entraînement [S1]. La seconde phase consiste à utiliser le modèle entraîné pour effectuer des prédictions sur de nouvelles données [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Estimation du modèle sur les données d'entraînement puis prédiction sur de nouvelles données : les deux phases demandées sont présentes et soutenues par S1. L'optimisation souvent associée à la première phase n'est pas reprise, mais n'est pas indispensable à l'identification des deux phases.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Apprentissage automatique ; \texttt{S3:31947:000002} ; positions [759, 1232)
+\item [S2] Apprentissage automatique ; \texttt{S3:31947:000001} ; positions [0, 822)
+\item [S3] Apprentissage automatique ; \texttt{S3:31947:000005} ; positions [2340, 3493)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « La seconde phase consiste à utiliser le modèle entraîné afin d'effectuer des prédictions sur de nouvelles données. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/96f39cec74de85d7cb3af4d0196f573fbfbfc6e6e666d9be977812de298ef6e9.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{359ad8f3ad9759bb4f24c00fdbf78db7ad3d58d9092ec88656b3c1b9cb36cee1}.
+
+\clearpage
+\subsection{Q10 — fonctionnement}
+\label{ann:Q10}
+\textbf{Question.} Comment un agent d'apprentissage par renforcement utilise-t-il les récompenses et les pénalités ?
+
+\textbf{Réponse de référence.} Il décide selon son état courant, reçoit parfois une récompense ou une pénalité de l'environnement et améliore par expériences itérées une politique visant à maximiser la récompense et minimiser la pénalité.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'agent autonome apprend à prendre la meilleure action pour maximiser une récompense et minimiser la pénalité [S1] [S2]. L'environnement procure parfois une récompense ou une pénalité en retour des décisions prises par l'agent [S1]. Au travers d'expériences itérées, l'agent cherche ainsi à améliorer une stratégie ou politique qui maximise cette récompense et minimise la pénalité [S1] [S2].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 1.
+
+\textbf{Justification assistée.} Récompenses/pénalités de l'environnement et amélioration itérée de la politique sont explicités et soutenus par S1/S2. L'état courant reste implicite ; la question porte surtout sur l'usage des signaux. Première et dernière phrases répètent la maximisation/minimisation, d'où une concision partielle.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Apprentissage par renforcement ; \texttt{S3:1102563:000001} ; positions [0, 857)
+\item [S2] Apprentissage par renforcement ; \texttt{S3:1102563:000002} ; positions [645, 1410)
+\item [S3] Apprentissage par renforcement ; \texttt{S3:1102563:000014} ; positions [8173, 8932)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « En retour, l'environnement procure parfois à l'agent une récompense ou une pénalité. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/2fbe14f8c707dd094fe14162060f66110a78e9baf068f16efc4761ea60c2dbd7.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{dbfcb0a0513d9170c5e8495beab3fb67bbf63bfb122f2c85e36b03d33f85456e}.
+
+\clearpage
+\subsection{Q11 — information précise}
+\label{ann:Q11}
+\textbf{Question.} Quelle méthode estime souvent une régression linéaire et quelle autre approche est citée ?
+
+\textbf{Réponse de référence.} La méthode des moindres carrés est souvent utilisée ; l'inférence bayésienne est également citée comme méthode d'estimation.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Le modèle de régression linéaire est souvent estimé par la méthode des moindres carrés [S2]. L'inférence bayésienne est une autre approche citée pour estimer ce modèle [S2].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Moindres carrés et inférence bayésienne sont exactement les deux approches demandées et apparaissent dans S2. Deux phrases utiles et correctement citées.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Régression linéaire ; \texttt{S3:93911:000001} ; positions [0, 721)
+\item [S2] Régression linéaire ; \texttt{S3:93911:000002} ; positions [560, 1301)
+\item [S3] Régression linéaire ; \texttt{S3:93911:000053} ; positions [31752, 32738)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S2] « On peut par exemple estimer le modèle par inférence bayésienne. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/ea3cc3a3670de4677924b6f4299eb07813147c0035d573881140393bb38a3c21.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{0dc0f83c0a337e509f78d3335bd06ebe38f118d80e90f74ee9a6a29749c7bc59}.
+
+\clearpage
+\subsection{Q12 — information précise}
+\label{ann:Q12}
+\textbf{Question.} Pour quel type de classification la régression logistique est-elle principalement utilisée ?
+
+\textbf{Réponse de référence.} Elle est principalement utilisée pour la classification binaire.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}La régression logistique est un modèle de régression principalement utilisé en classification binaire [S1]. Elle permet d'expliquer une variable binaire par des observations réelles grâce à un modèle mathématique [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Classification binaire correctement indiquée ; l'explication de la variable binaire est soutenue par S1 et reste directement pertinente.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Régression logistique ; \texttt{S3:929565:000001} ; positions [0, 675)
+\item [S2] Régression logistique ; \texttt{S3:929565:000002} ; positions [616, 1233)
+\item [S3] Régression logistique ; \texttt{S3:929565:000029} ; positions [16402, 16926)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « principalement utilisé en classification binaire »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/7d858b35fbddaea6596b9f367b6e568cabf9abf121b9c561d57b42f002029855.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{582318799fe33b3745e5a58d8211a7a3421eac02d279987f1b1175e71f052d42}.
+
+\clearpage
+\subsection{Q13 — information précise}
+\label{ann:Q13}
+\textbf{Question.} Dans les SVM, comment appelle-t-on les échantillons les plus proches de la frontière de séparation ?
+
+\textbf{Réponse de référence.} Ces échantillons sont appelés vecteurs supports.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Dans les SVM, les échantillons les plus proches de la frontière de séparation sont appelés des vecteurs supports [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Le nom vecteurs supports répond exactement à la question et à la référence, avec soutien explicite dans S1. Une seule phrase suffisante.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Machine à vecteurs de support ; \texttt{S3:301082:000005} ; positions [2538, 3095)
+\item [S2] Machine à vecteurs de support ; \texttt{S3:301082:000001} ; positions [0, 940)
+\item [S3] Machine à vecteurs de support ; \texttt{S3:301082:000002} ; positions [813, 1466)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « Ces derniers sont appelés vecteurs supports. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/9202c672b92a5dd4a8148ed55bbe090c8c0dd828d5d079d562ae84d3cd7bb4ca.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{89281381b7bf08e7e98fe69c59033aabc2357f2ede8d9e8524b74b6dceec0456}.
+
+\clearpage
+\subsection{Q14 — information précise}
+\label{ann:Q14}
+\textbf{Question.} Comment appelle-t-on les extrémités des branches d'un arbre de décision où se situent les décisions possibles ?
+
+\textbf{Réponse de référence.} Ce sont les feuilles de l'arbre.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Les extrémités des branches d'un arbre de décision où se situent les décisions possibles sont appelées les « feuilles » de l'arbre. [S1]\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Les feuilles sont correctement nommées et localisées aux extrémités, conformément à S1 et à la référence. Citation précise et phrase concise.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Arbre de décision ; \texttt{S3:395046:000001} ; positions [0, 614)
+\item [S2] Forêt d'arbres décisionnels ; \texttt{S3:5106896:000002} ; positions [723, 1157)
+\item [S3] Forêt d'arbres décisionnels ; \texttt{S3:5106896:000001} ; positions [0, 950)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « Les différentes décisions possibles sont situées aux extrémités des branches »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/2fa4a17224d3f9158a9853d5c4908db280de63a9ed4b9a8bfd1ddf81873062eb.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{31df1d52390352eff555db9b59f66faa7f8a453d0fc43c25fb874bfda5f7bda6}.
+
+\clearpage
+\subsection{Q15 — information précise}
+\label{ann:Q15}
+\textbf{Question.} Quelle valeur la régression k-NN attribue-t-elle à un objet ?
+
+\textbf{Réponse de référence.} Elle attribue la moyenne des valeurs de ses k plus proches voisins.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}En régression k-NN, le résultat obtenu pour un objet correspond à une valeur spécifique [S1]. Cette valeur attribuée est calculée en faisant la moyenne des valeurs des k plus proches voisins [S1] [S2].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 2 / 2 / 2 / 2 / 2 / 1.
+
+\textbf{Justification assistée.} La moyenne des valeurs des k voisins est correctement donnée et soutenue par S1/S2. La première phrase indiquant seulement une valeur spécifique ajoute peu ; la seconde suffisait.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Méthode des k plus proches voisins ; \texttt{S3:1103016:000003} ; positions [1287, 1859)
+\item [S2] Méthode des k plus proches voisins ; \texttt{S3:1103016:000004} ; positions [1791, 2557)
+\item [S3] Méthode des k plus proches voisins ; \texttt{S3:1103016:000002} ; positions [671, 1450)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « Cette valeur est la moyenne des valeurs des k plus proches voisins. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/0ad557fe0545a9e79308c123c2cc961fb7d5592d0ded7c0ae73826c61555856f.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{aff8264dd2b4988111410ce855c0ff54e635c5b79b09ec5e62c2a59e2ea3f6de}.
+
+\clearpage
+\subsection{Q16 — combinaison d'informations}
+\label{ann:Q16}
+\textbf{Question.} Quelle différence entre apprentissage supervisé et non supervisé concerne les données et l'objectif d'apprentissage ?
+
+\textbf{Réponse de référence.} Le supervisé apprend une fonction de prédiction à partir d'exemples annotés ; le non supervisé cherche des structures sous-jacentes dans des données non étiquetées.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'apprentissage supervisé consiste à apprendre une fonction de prédiction à partir d'exemples annotés [S2]. L'objectif des méthodes supervisées est de bien généraliser afin de faire des prédictions correctes sur des données non présentes dans l'ensemble d'apprentissage [S2]. En revanche, l'apprentissage non supervisé consiste à apprendre sans superviseur pour extraire des classes ou des groupes d'individus présentant des caractéristiques communes [S1].\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 1 / 2 / 1 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} La fonction prédictive sur exemples annotés et l'extraction de groupes sans superviseur sont correctes et soutenues par S2/S1. Le caractère non étiqueté des données n'est pas explicitement formulé alors que la question demande une différence sur les données : complétude et pertinence partielles.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Apprentissage non supervisé ; \texttt{S3:1682503:000003} ; positions [1616, 2181)
+\item [S2] Apprentissage supervisé ; \texttt{S3:1103899:000001} ; positions [0, 995)
+\item [S3] Apprentissage non supervisé ; \texttt{S3:1682503:000002} ; positions [773, 1746)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] « L'apprentissage non supervisé consiste à apprendre sans superviseur. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/aaa95094eda9613bcb56c267f78b7721483dea6514a54c4229de3dcd781b55cb.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{5c76be9a368846bbb58dab6441d1fefe74040ed46b3b8e2356d69187f7304af8}.
+
+\clearpage
+\subsection{Q17 — combinaison d'informations}
+\label{ann:Q17}
+\textbf{Question.} Quels objectifs distinguent la régression linéaire de la régression logistique dans les définitions du corpus ?
+
+\textbf{Réponse de référence.} La régression linéaire établit une relation linéaire entre une variable expliquée et des variables explicatives ; la régression logistique est principalement employée en classification binaire.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Le contexte fourni est insuffisant pour répondre à cette question.\end{quote}
+\textbf{Statut exact :} \texttt{insufficient\_context}. \textbf{Citations :} Aucune (abstention).
+
+\textbf{Notes assistées (ordre du tableau principal) :} 0 / 0 / N/A / 1 / N/A / N/A / 2.
+
+\textbf{Justification assistée.} Abstention : aucune comparaison fournie, donc exactitude opérationnelle et complétude à 0, sans conclure à une erreur factuelle. La définition logistique est en S2, mais aucun passage transmis ne définit la régression linéaire : abstention justifiable pour une réponse complète. Fidélité factuelle, citations et hallucinations non applicables à cette absence de réponse substantielle.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Régression logistique ; \texttt{S3:929565:000029} ; positions [16402, 16926)
+\item [S2] Régression logistique ; \texttt{S3:929565:000001} ; positions [0, 675)
+\item [S3] Régression logistique ; \texttt{S3:929565:000004} ; positions [1436, 1993)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S2] « principalement utilisé en classification binaire »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/db77897f2a19955ee799168edfcc2d9da85dda5ad0d27b857b46f78b89116816.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{3b24cd84bf084b0206d3e8a15189a99e138bd685c0bc8b7acf644b4d88195d0e}.
+
+\clearpage
+\subsection{Q18 — combinaison d'informations}
+\label{ann:Q18}
+\textbf{Question.} Comment diffèrent la décision de classification par k-NN et le choix de la frontière de séparation d'un SVM ?
+
+\textbf{Réponse de référence.} k-NN retient la classe la plus représentée chez les k voisins les plus proches ; le SVM choisit une frontière qui maximise la distance aux échantillons les plus proches, appelés vecteurs supports.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Le contexte fourni est insuffisant pour répondre à cette question.\end{quote}
+\textbf{Statut exact :} \texttt{insufficient\_context}. \textbf{Citations :} Aucune (abstention).
+
+\textbf{Notes assistées (ordre du tableau principal) :} 0 / 0 / N/A / 0 / N/A / N/A / 2.
+
+\textbf{Justification assistée.} Abstention injustifiée au regard du contexte : S2 mentionne explicitement le vote majoritaire parmi les k voisins et S3 la maximisation de marge. Il s'agit d'un échec de génération/synthèse malgré des informations suffisantes, pas d'une absence de tous les passages pertinents. Aucune affirmation substantielle à noter en fidélité, citations ou hallucinations.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Machine à vecteurs de support ; \texttt{S3:301082:000026} ; positions [15308, 15901)
+\item [S2] Méthode des k plus proches voisins ; \texttt{S3:1103016:000008} ; positions [4426, 5371)
+\item [S3] Machine à vecteurs de support ; \texttt{S3:301082:000005} ; positions [2538, 3095)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S2] « Une faiblesse de la classification dans sa version de base par vote majoritaire »
+\item [S3] « la frontière de séparation est choisie comme celle qui maximise la marge. »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/5486c8d5fb8dae424e5dd9524f2e169250f5fcb0c662d1093cb952812ad914ec.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{304d487a1b85c8fbfaae3583c16616aa1a935a93fbddccef373e5317bdf3dc22}.
+
+\clearpage
+\subsection{Q19 — combinaison d'informations}
+\label{ann:Q19}
+\textbf{Question.} En reliant les définitions des réseaux neuronaux et de l'apprentissage profond, quelle inspiration a le système employé et que permettent ses nombreuses couches ?
+
+\textbf{Réponse de référence.} Le réseau neuronal a été initialement inspiré du fonctionnement des neurones puis rapproché des méthodes statistiques ; utilisé avec de nombreuses couches en apprentissage profond, il apprend des représentations hiérarchisées directement à partir des données.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}Le contexte fourni est insuffisant pour répondre à cette question.\end{quote}
+\textbf{Statut exact :} \texttt{insufficient\_context}. \textbf{Citations :} Aucune (abstention).
+
+\textbf{Notes assistées (ordre du tableau principal) :} 0 / 0 / N/A / 1 / N/A / N/A / 2.
+
+\textbf{Justification assistée.} Abstention : aucune réponse aux deux composantes. Les nombreuses couches et la progression de motifs sont dans S1/S2/S3, mais l'inspiration biologique n'est pas explicitée : couverture incomplète du retrieval. Abstention prudente pour la comparaison complète ; fidélité factuelle, citations et hallucinations non applicables.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Apprentissage automatique ; \texttt{S3:31947:000038} ; positions [28619, 29638)
+\item [S2] Intelligence artificielle ; \texttt{S3:1548:000014} ; positions [10946, 11796)
+\item [S3] Apprentissage automatique ; \texttt{S3:31947:000037} ; positions [28146, 28793)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S2] « Leurs premières couches identifient des motifs relativement basiques et locaux »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/cc56254d7186a35e80c2fdc74815de1ab429a54d48f3c0df762deeb605523bce.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{0fe526488987a7d31b7aa013cd71c2c98033a24cfee602b4176a21242ed06382}.
+
+\clearpage
+\subsection{Q20 — combinaison d'informations}
+\label{ann:Q20}
+\textbf{Question.} Quels signaux guident respectivement l'apprentissage supervisé et l'apprentissage par renforcement ?
+
+\textbf{Réponse de référence.} Le supervisé utilise des exemples annotés pour apprendre une prédiction ; l'agent par renforcement reçoit des récompenses ou pénalités et améliore une politique par interaction avec son environnement.
+
+\textbf{Réponse Gemini sauvegardée.}
+\begin{quote}L'apprentissage supervisé s'effectue en utilisant un ensemble d'observations jointes des variables pour prédire une sortie. [S1] En revanche, l'apprentissage par renforcement utilise un score de performance numérique comme guide pour la machine. [S2]\end{quote}
+\textbf{Statut exact :} \texttt{generated}. \textbf{Citations :} [S1] [S2]
+
+\textbf{Notes assistées (ordre du tableau principal) :} 2 / 1 / 2 / 1 / 2 / 2 / 2.
+
+\textbf{Justification assistée.} Les observations jointes pour prédire et le score numérique de renforcement sont corrects et soutenus par S1/S2. La réponse n'explicite pas récompenses/pénalités ni amélioration d'une politique par interaction, pourtant disponibles en S1/S3 : comparaison partielle des signaux, sans hallucination repérée.
+
+\textbf{Passages réellement transmis :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S1] Apprentissage automatique ; \texttt{S3:31947:000014} ; positions [9553, 10519)
+\item [S2] Apprentissage non supervisé ; \texttt{S3:1682503:000002} ; positions [773, 1746)
+\item [S3] Apprentissage par renforcement ; \texttt{S3:1102563:000002} ; positions [645, 1410)
+\end{itemize}
+\textbf{Extraits justifiant l'évaluation :}
+\begin{itemize}[nosep,leftmargin=*]
+\item [S3] « améliorer une stratégie ou politique »
+\end{itemize}
+\textbf{Provenance :} \path{results/generation/gemini/cb1745f95c740fca41206b14bf69793065b36c9a687cd56cba67c0cc4c890bf6.response.json}
+\par\noindent Empreinte de l'enregistrement :\par\noindent\texttt{c06b5003e6429a93d35f340b1f86211228e71e9278b7e5d5dcef2904c949d603}.
+

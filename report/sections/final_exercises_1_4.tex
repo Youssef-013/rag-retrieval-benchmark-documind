@@ -1,0 +1,141 @@
+\exercise{1}{Constitution et préparation du corpus}
+\subsection{Objectif, choix documentaire et collecte}
+L'exercice demande un ensemble cohérent de dix à vingt documents, leur chargement, un nettoyage non destructif et une inspection avant indexation. DocuMind utilise quinze articles Wikipédia en français sur l'intelligence artificielle et l'apprentissage automatique\cite{corpus}. Le domaine couvre des définitions générales, des mécanismes d'apprentissage et plusieurs algorithmes, ce qui permet des questions simples et des comparaisons entre documents.
+
+Le script \path{scripts/download_corpus.py} a constitué le corpus via l'API MediaWiki. Les TXT UTF-8 sont conservés dans \path{data/raw/}, avec un manifeste donnant l'identifiant de page, le titre demandé et résolu, le fichier, l'URL, la révision, la licence et l'attribution. Les redirections sont contrôlées ; les titres effectifs peuvent différer de l'intitulé demandé, par exemple « Forêt d'arbres décisionnels » et « K-moyennes ». Aucun document manquant n'est remplacé par un texte synthétique. La collecte est historique : aucun téléchargement n'a lieu pour ce rapport.
+
+\input{generated/corpus.tex}
+
+\subsection{Méthode de nettoyage et implémentation}
+\path{src/preprocessing.py} valide le manifeste, l'unicité des IDs et des noms, l'encodage UTF-8 et l'absence de documents vides. \texttt{clean\_text()} normalise les fins de ligne et Unicode en NFC ; les contrôles invisibles des catégories Cc/Cf sont retirés sauf les séparateurs utiles. Les espaces sont normalisés ligne par ligne, puis les sauts de ligne multiples sont réduits sans aplatir les paragraphes.
+
+Les accents, la ponctuation, les titres et les mots sont préservés. Aucun retrait de stop words, stemming ou lemmatisation n'est appliqué : ces opérations pourraient dégrader les formulations nécessaires à une réponse ou à une citation. Les métadonnées originales sont conservées intégralement. Les titres de sections explicitement présents sous forme de marqueurs Wikipédia sont détectés avec leur niveau et leurs positions ; aucune page PDF ni section absente n'est inventée.
+
+\input{generated/cleaning.tex}
+
+Le nettoyage retire 1\,058 caractères, soit environ 0,225\% du texte initial, sans modifier les 70\,036 unités lexicales séparées par espaces ni les 821 blocs de paragraphes comptés. Ces nombres décrivent le texte, pas la taille du JSON avec ses métadonnées. L'égalité des nombres de mots ne prouve pas à elle seule l'identité sémantique ; elle est complétée par des contrôles d'extraits et de provenance. La sortie \path{data/processed/corpus.json} devient la source stable des exercices suivants.
+
+\subsection{Inspection de trois extraits et résultats}
+Les extraits suivants reproduisent les premiers caractères des documents de positions 1, 8 et 15 dans le corpus, selon la sélection du notebook. Ils sont abrégés pour la lecture ; le texte intégral reste disponible dans le JSON. Les titres isolés et les espaces entre paragraphes y restent visibles.
+\input{generated/corpus_excerpts.tex}
+
+\capture{1}{1}{corpus de quinze documents, statistiques avant/après et titres effectivement conservés}
+
+\subsection{Réponses aux questions du professeur}
+\qa{Pourquoi est-il important de conserver les métadonnées des documents ?}{Elles relient chaque passage à une source vérifiable. L'ID stabilise la correspondance entre fichiers, chunks et index ; la révision fixe le contenu utilisé ; titre, sections, licence et attribution rendent la citation et la réutilisation auditables. Sans ces informations, une réponse correcte serait difficile à justifier et une expérience difficile à reproduire.}
+\qa{Quelles conséquences un mauvais nettoyage peut-il avoir sur la recherche ?}{Un nettoyage insuffisant laisse du bruit ou des caractères invisibles qui perturbent la représentation. Un nettoyage excessif supprime des mots, accents ou frontières et peut modifier le sens. Dans les deux cas, une preuve peut être mal représentée ou coupée ; les effets possibles sur le classement doivent être mesurés plutôt que supposés.}
+\qa{Pourquoi faut-il inspecter les textes extraits avant de construire l'index ?}{L'inspection détecte les textes vides, tronqués, hors sujet ou mal encodés et les titres perdus. Elle vérifie aussi que le nettoyage n'a pas fusionné des informations. Un défaut documentaire se propage ensuite à tous les embeddings et index ; le corriger en amont évite une comparaison fondée sur des entrées défectueuses.}
+
+\subsection{Interprétation et limites}
+Le corpus satisfait la taille demandée et son thème est cohérent. Il demeure déséquilibré : certains articles sont beaucoup plus longs et des notions sont répétées entre documents. Les listes, équations, références bibliographiques et tableaux peuvent être imparfaitement représentés en TXT. Ces limites influencent les découpages et la couverture des questions ; le corpus n'est ni un échantillon général du français, ni une base exhaustive de connaissances en apprentissage automatique.
+
+\exercise{2}{Comparaison des techniques de Chunking}
+\subsection{Objectif et configurations}
+L'objectif est de modifier l'unité de recherche sans modifier le corpus. Les quatre fonctions de \path{src/chunking.py} appliquent les paramètres de \path{configs/chunking.json}. Les caractères utilisent une fenêtre stricte ; les mots sont des unités \texttt{\textbackslash S+} séparées par espaces ; les phrases sont détectées par une heuristique de ponctuation ; les paragraphes suivent les blocs séparés par une ligne blanche.
+
+\begin{center}\small
+\begin{tabular}{llll}\toprule
+Technique & Configurations & Taille & Chevauchement\\\midrule
+Caractères & C1 / C2 / C3 / C4 & 200 / 500 / 500 / 1000 & 0 / 0 / 100 / 200\\
+Mots & W1 / W2 / W3 / W4 & 50 / 100 / 100 / 200 & 0 / 0 / 20 / 40\\
+Phrases & S1 / S2 / S3 / S4 & 3 / 5 / 5 / 8 & 0 / 0 / 1 / 2\\
+Paragraphes & P1 & maximum 1000 caractères & 0\\\bottomrule
+\end{tabular}
+\end{center}
+
+P1 regroupe des paragraphes contigus jusqu'à la limite. Un paragraphe trop long est subdivisé à la dernière frontière de phrase disponible, sinon à une frontière de mot ; un mot lui-même trop long est coupé à la limite stricte. Les séparateurs comptent dans la taille. Cette règle garantit une borne, sans reconstruire la structure sémantique de tableaux ou listes.
+
+\subsection{Texte exact, positions et invariants}
+Chaque chunk est une tranche exacte \texttt{text[start\_char:end\_char]} du document nettoyé. Les offsets sont des indices de caractères Unicode Python, avec fin exclusive, et non des positions d'octets UTF-8. Le texte n'est pas reconstruit à partir des mots. L'ID combine configuration, document et numéro ; les métadonnées source et sections restent associées au chunk.
+
+Les paramètres invalides, l'overlap supérieur ou égal à la taille, les limites et les textes vides sont contrôlés. La couverture de chaque document doit être complète. Une dernière fenêtre entièrement redondante n'est pas émise. Avec overlap, certaines positions sont présentes dans plusieurs chunks ; cela ne constitue pas un défaut de couverture. Le CSV \path{results/metrics/chunking_statistics.csv} contient les agrégats par chunk, derniers fragments courts inclus.
+
+\input{generated/chunks.tex}
+
+Les treize découpages totalisent 11\,761 chunks. Cette somme additionne des partitions alternatives et des recouvrements, pas 11\,761 passages distincts. C2 vers C3 passe de 948 à 1\,176 chunks ; W2 vers W3 de 708 à 879 ; S2 vers S3 de 559 à 693. À dimension fixe, ces augmentations entraînent davantage de vecteurs et de stockage. Les configurations en mots et phrases n'imposent pas une taille constante en caractères : S4 atteint 3\,177 caractères.
+
+\subsection{Trois exemples par technique}
+La sélection suivante prend le minimum, la médiane et le maximum des tailles en caractères pour C3, W3, S3 et P1, avec départage par ID. Les aperçus sont explicitement abrégés ; tailles et offsets portent sur le texte complet. Le notebook 02 conserve en complément trois chunks complets pour chacune des treize configurations, soit trente-neuf exemples.
+\input{generated/chunk_examples.tex}
+
+\capture[215]{2}{1}{statistiques des treize configurations et variabilité des tailles réalisées}
+
+\subsection{Réponses aux questions d'analyse}
+\qa{Que se passe-t-il lorsque les chunks sont trop petits ou trop grands ?}{Un petit chunk peut perdre une définition, une relation ou son contexte et multiplier les vecteurs. Un grand chunk peut mélanger les sujets, diluer le signal et dépasser la limite de tokens. Aucun nombre de caractères n'est optimal indépendamment du corpus, des questions et du modèle.}
+\qa{Quel est l'intérêt du chevauchement ?}{Il conserve dans une fenêtre voisine une partie du contexte situé à une frontière. Une relation coupée peut ainsi apparaître plus complètement dans un autre chunk. Le coût est la duplication de texte et l'augmentation du nombre de candidats.}
+\qa{Le chevauchement améliore-t-il systématiquement les résultats ?}{Non. Des candidats redondants peuvent occuper le Top-K et réduire la diversité des preuves. Les résultats de l'exercice 7 montrent notamment une baisse du Recall MiniLM de C2 à C3 et de S2 à S3. Le bénéfice doit être évalué, pas présumé.}
+\qa{Le découpage par mots est-il plus cohérent que le découpage par caractères ?}{Il respecte les frontières lexicales selon la définition par espaces, alors qu'une fenêtre de caractères peut couper un mot. Il peut néanmoins interrompre une phrase ou une relation entre deux idées : cohérence lexicale et cohérence sémantique sont différentes.}
+\qa{Le découpage par phrases préserve-t-il toujours une information cohérente ?}{Non. Des pronoms, titres, tableaux ou explications relient plusieurs phrases. L'heuristique après point, point d'exclamation, interrogation ou points de suspension peut aussi traiter une abréviation comme une fin de phrase. Les listes sans ponctuation peuvent être fusionnées.}
+\qa{Quelles difficultés peut poser le découpage par paragraphes (paragraphes trop longs, listes, tableaux, etc.) ?}{Les tailles éditoriales sont irrégulières. Un petit paragraphe isolé manque parfois de contexte ; un long paragraphe doit être subdivisé. Une entrée de liste, une légende ou une valeur peut être séparée de son intitulé. P1 traite les longueurs et frontières visibles, sans garantir l'autonomie de chaque information.}
+
+\subsection{Bilan de l'exercice}
+Les caractères offrent une borne exacte mais coupent arbitrairement le langage. Les mots stabilisent le volume lexical sans préserver les phrases. Les phrases conservent mieux les frontières détectées mais produisent des longueurs variables. Les paragraphes exploitent la structure visible au prix de règles de regroupement et de subdivision. Ces propriétés descriptives ne suffisent pas à classer leur qualité de recherche ; cette décision repose sur les exercices 6 et 7.
+
+\exercise{3}{Comparaison des modèles d'Embedding}
+\subsection{Méthode et compatibilité document--requête}
+Les treize découpages sont représentés par chacun des trois modèles du sujet : \path{sentence-transformers/all-MiniLM-L6-v2}, \path{intfloat/multilingual-e5-base} et \path{BAAI/bge-m3}. Le module \path{src/embeddings.py} charge une seule fois le modèle local pour ses treize configurations et obtient sa dimension avec \texttt{get\_embedding\_dimension()}. CPU, quatre threads, lots de seize, float32 et normalisation L2 sont communs.
+
+Les fiches locales des modèles\cite{minilm,e5,bge} et les métadonnées sauvegardées fixent les limites de contexte : 256 tokens pour MiniLM, 512 pour E5 et 8\,192 pour BGE-M3. E5 reçoit les préfixes adaptés au rôle ; les phrases de l'expérience cosinus ont le rôle passage. BGE-M3 reste dense uniquement. Une limite en tokens n'est pas une limite en mots ou caractères ; une troncature est donc mesurée avec le tokenizer réel, préfixe et tokens spéciaux inclus, pendant l'encodage historique.
+
+Les fichiers NPY sont accompagnés d'IDs ordonnés et de métadonnées d'expérience. La reprise vérifie modèle, corpus, configuration, runtime et signatures avant de réutiliser un résultat. La seule présence d'un fichier ne suffit pas à déclarer un cache valide.
+
+\input{generated/embedding_models.tex}
+
+Chaque modèle possède 11\,761 vecteurs, soit 35\,283 au total. Les neuf vecteurs des phrases A/B/C sont exclus de ce total. Un vecteur float32 occupe $4d$ octets ; les volumes du tableau couvrent seulement les valeurs, sans en-têtes NPY, IDs, index, textes ni poids du modèle. Les contrôles archivés vérifient dtype, dimension, valeurs finies, normes L2 et correspondance exacte des IDs et positions.
+
+\subsection{Troncature et variabilité des durées}
+Le taux global est pondéré par le nombre de chunks : somme des chunks tronqués divisée par 11\,761, et non moyenne des treize taux. MiniLM tronque 2\,478 chunks, E5 39 et BGE-M3 aucun. L'absence de troncature ne garantit pas la pertinence ; inversement, un chunk tronqué peut contenir le fait utile dans sa partie vue par le modèle.
+
+\input{generated/bge_times.tex}
+
+Les durées BGE-M3 varient fortement entre configurations. Le tableau conserve le nombre de vecteurs, la longueur moyenne complète et le temps par vecteur pour éviter une comparaison des seuls totaux. Les observations sont inter-configurations ; elles ne mesurent pas la répétabilité d'une même opération. Sans répétitions, télémétrie système ou contrôle des sessions, aucune cause précise de dispersion n'est démontrée. Les sommes historiques ne sont pas un benchmark contrôlé entre modèles. Le temps d'encodage exclut ici chargement, comptage des tokens et écriture.
+
+\subsection{Expérience de similarité sémantique}
+Les trois phrases exactes du sujet sont :
+\begin{itemize}
+\item A : Le machine learning permet aux machines d'apprendre à partir des données.
+\item B : L'apprentissage automatique utilise des données pour apprendre des modèles.
+\item C : La température du four doit être réglée à 180 degrés.
+\end{itemize}
+\input{generated/similarities.tex}
+
+Dans les trois espaces, A--B est supérieur aux deux couples impliquant C, ce qui est cohérent avec la proximité des deux reformulations. E5 donne aussi des scores élevés aux couples hors thème : le niveau absolu n'est pas une probabilité et ne se compare pas directement entre modèles. Cette expérience de trois phrases illustre une géométrie locale ; elle ne permet pas à elle seule de conclure sur les vingt questions de retrieval.
+
+\capture[315]{3}{2}{cosinus A--B, A--C et B--C des trois modèles, d'après le CSV sauvegardé}
+
+\subsection{Interprétation}
+MiniLM offre ici le plus faible volume vectoriel et le plus faible total de temps d'encodage, mais une troncature plus fréquente. E5 représente un compromis intermédiaire. BGE-M3 accepte les chunks les plus longs sans troncature observée, avec des vecteurs plus larges et un coût historique plus élevé. Les différences d'entraînement, langue, tokenizer, dimension et contexte maximal changent ensemble ; aucun effet isolé de la dimension n'est établi.
+
+\exercise{4}{Indexation vectorielle avec FAISS}
+\subsection{Construction, sauvegarde et contrôles}
+Le module \path{src/retrieval.py} crée un IndexFlatIP par couple modèle--découpage, ajoute les vecteurs normalisés existants et sauvegarde index, IDs ordonnés et métadonnées. La recherche par produit scalaire correspond au cosinus puisque documents et requêtes sont normalisés. L'index n'altère pas les embeddings et ne contient pas à lui seul les textes ou les licences.
+
+Les contrôles comparent dimension, \texttt{ntotal}, ordre des IDs, empreintes et métadonnées avec les sources. Les vérifications historiques de reconstruction des vecteurs de l'index assurent également leur correspondance avec les NPY. L'instance \texttt{Retriever} conserve l'index et charge le modèle de requête de manière différée, puis les réutilise pour plusieurs questions.
+
+\input{generated/index_models.tex}
+
+Il existe 39 index contenant ensemble 35\,283 entrées. La taille d'un index plat est proche de celle des valeurs denses, avec son propre en-tête. Les durées d'indexation du CSV sont les mesures historiques de construction, conservées lors des reprises ; elles ne mesurent ni le chargement du modèle ni l'encodage des documents. Aucun index n'est reconstruit pour ce rapport.
+
+\subsection{Recherche Top-K et démonstrations sauvegardées}
+La recherche applique au texte de la question le même modèle et les mêmes conventions que l'index. Elle retourne rang, score, texte, source, identifiant et positions. K est positif et limité au nombre d'entrées disponibles. La correspondance entre position FAISS et chunk ordonné est indispensable pour récupérer le bon texte.
+
+\begin{verbatim}
+# Extrait essentiel de Retriever.search_vector (src/retrieval.py)
+scores, positions = self.index.search(
+    np.ascontiguousarray(query), min(k, self.index.ntotal))
+chunk = self.chunks[int(position)]
+\end{verbatim}
+
+Les trois démonstrations suivantes sont celles de \path{results/retrieval_demo.json} : \textbf{E5/W2/K=5}, configuration historique de l'exercice 4. Elles ne sont pas présentées comme des résultats E5/S3. Les trois premiers rangs sont reproduits sous forme abrégée ; le JSON et le notebook 04 contiennent les cinq textes complets pour chacune des trois questions.
+\input{generated/demo.tex}
+
+\capture[115]{4}{2}{première démonstration historique E5/W2/Top-5, scores et sources archivés}
+
+\subsection{Réponses aux questions du professeur}
+\qa{Quel est le rôle de FAISS dans le pipeline ?}{FAISS stocke les représentations et recherche les vecteurs les plus proches de celui d'une question. IndexFlatIP fournit ici le classement exact par produit scalaire. Les textes correspondants alimentent ensuite l'inspection ou le contexte de génération.}
+\qa{Pourquoi FAISS ne produit-il pas lui-même les embeddings ?}{La représentation sémantique relève de l'encodeur de langue, entraîné pour transformer des textes en vecteurs. FAISS opère sur ces vecteurs numériques et ne remplace pas le modèle ni son tokenizer. Cette séparation permet de comparer les encodeurs avec le même moteur de recherche.}
+\qa{Que représente le score de similarité ? Est-il nécessairement une probabilité ?}{C'est ici le produit scalaire de vecteurs normalisés, donc leur cosinus. Il décrit une proximité dans l'espace du modèle ; il ne représente ni la probabilité qu'un passage soit pertinent, ni la confiance dans une réponse. Un score élevé peut accompagner un passage incomplet ou périphérique.}
+\qa{Pourquoi faut-il conserver les chunks et leurs métadonnées en plus de l'index ?}{L'index retourne des positions et des scores. Les textes et métadonnées permettent de restituer une preuve, sa source, sa révision, sa licence et ses offsets. Ils sont aussi nécessaires à l'évaluation par zones source et aux citations du générateur.}
+
+\subsection{Bilan}
+La séparation index--texte--métadonnées rend la recherche auditable et évite de confondre similarité et preuve. Les démonstrations montrent des passages plausibles, mais ne quantifient pas encore leur couverture. La comparaison équitable exige le Ground Truth et les mesures des exercices suivants.

@@ -1,7 +1,7 @@
 {
   "min_interval_seconds": 13,
   "rpm": 5,
-  "rpd": 20,
+  "rpd": 40,
   "tpm": 10000,
   "tpd": null,
   "max_attempts": 3,

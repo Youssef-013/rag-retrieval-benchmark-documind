@@ -1,0 +1,167 @@
+{
+  "date": "2026-12-21",
+  "available": 16,
+  "included": 8,
+  "captures": [
+    {
+      "path": "report/screenshots/Ex1_Capture1.png",
+      "exercise": 1,
+      "view": 1,
+      "selected_in_report": true,
+      "sha256": "11d9bde9e6dd29863d732f915353a81c9c4202238a59488e53832b439b09148d",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    },
+    {
+      "path": "report/screenshots/Ex1_Capture2.png",
+      "exercise": 1,
+      "view": 2,
+      "selected_in_report": false,
+      "sha256": "826d54f72e9e441ac112938a8c7266c485db66df9679fe86c6bfdbee335cceed",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex2_Capture1.png",
+      "exercise": 2,
+      "view": 1,
+      "selected_in_report": true,
+      "sha256": "6b0a2d072fa20f61782b6eb94196bedbe3a36bd2026ee8a2e6bc2b019d788d97",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    },
+    {
+      "path": "report/screenshots/Ex2_Capture2.png",
+      "exercise": 2,
+      "view": 2,
+      "selected_in_report": false,
+      "sha256": "686dd4d52476f2ba225a20b23bc256a5a88e84556f350a4b966c8fea885de236",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex3_Capture1.png",
+      "exercise": 3,
+      "view": 1,
+      "selected_in_report": false,
+      "sha256": "912aee452df11c6ff456811bad4059b7effb4f4cb5c0fecf420df4a398bd8bf7",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex3_Capture2.png",
+      "exercise": 3,
+      "view": 2,
+      "selected_in_report": true,
+      "sha256": "85a8246903369f9bfa55ffc72b86f3929c24cd283e83701da96e94e0a1b15ca2",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    },
+    {
+      "path": "report/screenshots/Ex4_Capture1.png",
+      "exercise": 4,
+      "view": 1,
+      "selected_in_report": false,
+      "sha256": "2fea5902e0f57e8c54c61efe771c693c192f737f49a77eb26e7108a768bd1159",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex4_Capture2.png",
+      "exercise": 4,
+      "view": 2,
+      "selected_in_report": true,
+      "sha256": "7c3f0475c3050b6bb27a9128991f3b779ceed9cb6678917e834f3aa996708ae1",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    },
+    {
+      "path": "report/screenshots/Ex5_Capture1.png",
+      "exercise": 5,
+      "view": 1,
+      "selected_in_report": true,
+      "sha256": "87060a540ec3b9f97407edb3271bb2fe99d507f1184b59612451064abe55bc2c",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    },
+    {
+      "path": "report/screenshots/Ex5_Capture2.png",
+      "exercise": 5,
+      "view": 2,
+      "selected_in_report": false,
+      "sha256": "66e316836e1698ded50df0553dfc2e66defd5196adcc7320466e3dd53673283a",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex6_Capture1.png",
+      "exercise": 6,
+      "view": 1,
+      "selected_in_report": false,
+      "sha256": "930dcda796e230971996916fbfd7d351d1db443a1c70f7e1b8a9d7a5aee467be",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex6_Capture2.png",
+      "exercise": 6,
+      "view": 2,
+      "selected_in_report": true,
+      "sha256": "dc614942a38913cce5a04a6b0359a96aef07593c3d43257dc62c607334d6901f",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    },
+    {
+      "path": "report/screenshots/Ex7_Capture1.png",
+      "exercise": 7,
+      "view": 1,
+      "selected_in_report": true,
+      "sha256": "41a4b1d6a8032385ede83642eaaccabc7574ac9b230e8f61a6898d193d848369",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    },
+    {
+      "path": "report/screenshots/Ex7_Capture2.png",
+      "exercise": 7,
+      "view": 2,
+      "selected_in_report": false,
+      "sha256": "079cceacea8f6e261a742aae400f8982062f94a689a44efb4ed1ddb74ba529b6",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex8_Capture1.png",
+      "exercise": 8,
+      "view": 1,
+      "selected_in_report": false,
+      "sha256": "097af5c0151c7ba583b72c845dca09f1e3bdb79136ca69e37e044a9ab93a88db",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": null
+    },
+    {
+      "path": "report/screenshots/Ex8_Capture2.png",
+      "exercise": 8,
+      "view": 2,
+      "selected_in_report": true,
+      "sha256": "36edd055b8ca9c33c8e00057a6a1622b86c6d3189d977edd49124228f256b7c7",
+      "origin": "existing Windows screenshot supplied in workspace",
+      "visual_review": "legible; no secret visible; original unchanged",
+      "report_crop": "empty bottom/right margins only"
+    }
+  ]
+}

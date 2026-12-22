@@ -1,0 +1,15 @@
+\begin{table}[!htbp]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Effet observé du chevauchement : après moins avant, à taille paramétrée fixe.}\label{tab:overlap}
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Modèle & Avant & Après & $\Delta$ P@5 & $\Delta$ R@5 & $\Delta$ MRR\\\midrule
+minilm & C2 & C3 & -0,0100 & -0,0333 & -0,0283\\
+e5 & C2 & C3 & 0,0100 & 0,0167 & 0,0333\\
+bge\_m3 & C2 & C3 & 0,0200 & 0,0250 & 0,0233\\
+minilm & W2 & W3 & 0,0300 & 0,1083 & 0,1108\\
+e5 & W2 & W3 & 0,0200 & 0,0667 & -0,0167\\
+bge\_m3 & W2 & W3 & 0,0200 & 0,0583 & 0,0208\\
+minilm & S2 & S3 & -0,0100 & -0,0667 & 0,0033\\
+e5 & S2 & S3 & 0,0300 & 0,0000 & -0,0333\\
+bge\_m3 & S2 & S3 & 0,0200 & -0,0083 & -0,0917\\
+\bottomrule\end{tabular}\end{table}

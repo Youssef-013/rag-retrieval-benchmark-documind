@@ -1,0 +1,29 @@
+{
+  "question_count": 20,
+  "evaluation_type": "assisted",
+  "human_validation": "pending",
+  "source_sha256": {
+    "results/exercise8/evidence_dossier.json": "b33134dbf0106db7d97026a8fc1a781e2da5973aafe3d4db3d017324aaf62fb0",
+    "results/exercise8/answer_evaluation.csv": "a46244d618ba862abdc1be70a1531d05ea00fc4d11ff52aa628e0740022dd156",
+    "results/generation/gemini/3e91ee7f4324ad51e3ae16be0d19a40b50777c01aca54ed4b64940f2cc530e16.response.json": "6670a5fea78fcba2b89ee9f2363c42c389955a3d821011668c2f200cbf1e5841",
+    "results/generation/gemini/77f83ac1df04612d92eb91be24824e156916f49739c4a18654593ac4216fd2fd.response.json": "aec7e43e8c2b1dec5a81db5c3f08db454638e2bc8dd9f17034482d601988d8f8",
+    "results/generation/gemini/4473895fb9054d16ed31e26dd8387a59415a70b1dad8397b953bb7586096ec57.response.json": "26a16e391fb5dfb09734b1382292ded9cb289a13df39f2742913f6c59daee09d",
+    "results/generation/gemini/dadc1c0f7f851f80dc465c9f1b5520a5c3aaf6028be04ab7fcbf968a53a465ac.response.json": "58ed4de8872c828c1495ef6ac2b322eb85bff78d2c7619ed53747d4f5bb0050d",
+    "results/generation/gemini/338b31ca60b3297dfeb2c74e37a7f378f443ddd00dfbc5192e884874facfa9ad.response.json": "1c50bf305b05bf5874a2385f7b7b4825a286a266461b98fc76fc229ba87dab63",
+    "results/generation/gemini/72add1c6a7dda8daec8b0ed855be36dae44a3d6409afbe806e6805a79f436140.response.json": "ff1eed10d0cf1e90d5c8ae55fb3922f239b5dd5f55e5bd2ecdaa38003d5d25a4",
+    "results/generation/gemini/7a81bbd83b7a235693dd98145bac9deecc4e6efe2de73ee0d7108b1125b64b97.response.json": "db19b96f7ee9b31587f277f6475e0e8848702f65254a1afb4d8c4afd5a528928",
+    "results/generation/gemini/f8a1505b46b23dced48242a9989abac491b865007fc9ac97a93513d9a21b4996.response.json": "f6ea4484c4013edbda95d6b40010e8e3e396744347dfa1cea88744daed59fe4c",
+    "results/generation/gemini/96f39cec74de85d7cb3af4d0196f573fbfbfc6e6e666d9be977812de298ef6e9.response.json": "d4311562a10ae83ce354ace5225384588688c96b010901a6f63d753563c79645",
+    "results/generation/gemini/2fbe14f8c707dd094fe14162060f66110a78e9baf068f16efc4761ea60c2dbd7.response.json": "c3810e13f8aad44069f20a9a59467373933652d1021cf95616c5ebcc11909a44",
+    "results/generation/gemini/ea3cc3a3670de4677924b6f4299eb07813147c0035d573881140393bb38a3c21.response.json": "ca6514e2559f0b1f131fabaf288f4820bde4b6b1f1a52396f85384f539447baa",
+    "results/generation/gemini/7d858b35fbddaea6596b9f367b6e568cabf9abf121b9c561d57b42f002029855.response.json": "021e3c82ba59ddaa69439332a57f6f3f3b02bd4593f39aa910ce6c9fc5db5832",
+    "results/generation/gemini/9202c672b92a5dd4a8148ed55bbe090c8c0dd828d5d079d562ae84d3cd7bb4ca.response.json": "627360a98cab74e30eae0b735fd8a4f206aa02f98d2a0b2a4682ce3c0ecaaa75",
+    "results/generation/gemini/2fa4a17224d3f9158a9853d5c4908db280de63a9ed4b9a8bfd1ddf81873062eb.response.json": "6def31ca314a599da457726165d9b7a83619800c2ca4775186e7edd0a77e5a33",
+    "results/generation/gemini/0ad557fe0545a9e79308c123c2cc961fb7d5592d0ded7c0ae73826c61555856f.response.json": "ee966f4451114198da292d9870ef188b6299372bb629f8e795048c684964c13b",
+    "results/generation/gemini/aaa95094eda9613bcb56c267f78b7721483dea6514a54c4229de3dcd781b55cb.response.json": "29cab0f119e27a4cfbd12ae63caf321fcbdf1acd8f137284402b296a8ce7b20c",
+    "results/generation/gemini/db77897f2a19955ee799168edfcc2d9da85dda5ad0d27b857b46f78b89116816.response.json": "bcef588aebb785c1313de5e4701067437b1a88351b6ce23deac2a48c7e01d1e1",
+    "results/generation/gemini/5486c8d5fb8dae424e5dd9524f2e169250f5fcb0c662d1093cb952812ad914ec.response.json": "d36893f5bc3750d53373d2c358850a2a5131f3ebaf730951cc48df11daa57546",
+    "results/generation/gemini/cc56254d7186a35e80c2fdc74815de1ab429a54d48f3c0df762deeb605523bce.response.json": "ab01c9e295098ed8386c905384acb0b39d0eafa6757593ae71f833346e58ffed",
+    "results/generation/gemini/cb1745f95c740fca41206b14bf69793065b36c9a687cd56cba67c0cc4c890bf6.response.json": "de1818c43d6300579af0c410ea81c92baf9adfdc981a8d89bd332dea2b35914b"
+  }
+}
